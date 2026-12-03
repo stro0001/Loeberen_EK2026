@@ -1,50 +1,80 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Løberen Forespørgselssystem Constitution
 
-## Core Principles
+## 1. Sikkerheds- og git-regler
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+**1.1 Ingen commits uden tilladelse**
+AI-agenten MUST NOT køre `git commit`, `git push` eller på anden måde sende ændringer til GitHub
+uden eksplicit tilladelse og bekræftelse fra brugeren.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+**1.2 Brugeren godkender**
+Agenten må gerne foreslå ændringer, oprette og redigere filer lokalt og vise `git status` eller
+`git diff`, men brugeren godkender og udfører altid commit.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+## 2. Arbejdsflow: GitHub Spec Kit
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+**2.1 Fast rækkefølge**
+Udviklingen MUST følge rækkefølgen i GitHub Spec Kit:
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+1. Constitution (regler og principper)
+2. Specification (krav og specifikationer)
+3. Plan (teknisk arkitektur og milepæle)
+4. Tasks (konkrete opgaver)
+5. Implementation (kode)
+6. Converge (kontrol af kode mod spec, plan og tasks)
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**2.2 Bagudrettet opdatering**
+Opstår der undervejs nye krav eller ændrede arkitekturbeslutninger, MUST de tidligere spec-kit-filer
+(fx `spec.md` og `plan.md`) opdateres med det samme, så hele kæden altid er synkroniseret.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+## 3. Systemarkitektur og teknologistak
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+**3.1 Tre-lags arkitektur**
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- **Præsentationslag (frontend):** brugerflade til indtastning og visning af data.
+- **Logiklag (backend):** forretningslogik og REST API.
+- **Datalag (database):** lagring af data.
+- **Afhængighedsregel:** afhængigheder MUST kun pege nedad: frontend → backend → database.
+
+**3.2 Datagrundlag og datastrøm**
+
+- MySQL er primær database og systemets source of truth.
+- **Initial seeding:** ved første opstart hentes butikkens eksisterende baseline-data fra Google
+  Sheets ind i MySQL.
+- Alle efterfølgende oprettelser og opdateringer kommer fra brugernes indtastninger i frontend.
+
+**3.3 API og dokumentation**
+
+- Backend udstiller et veldefineret REST API, og data sendes som JSON.
+- Swagger UI / OpenAPI MUST være koblet direkte på backend, så alle endpoints er dokumenterede,
+  kan afprøves og stemmer overens med implementeringen.
+
+**3.4 Infrastruktur og Docker**
+
+- Alle dele (frontend, backend, MySQL og sms-simulator) MUST køre i Docker-containere.
+- Hele systemet MUST kunne startes med én kommando: `docker compose up`.
+- Miljøvariabler og secrets MUST ligge i `.env`, som ikke committes; repo'et indeholder kun
+  `.env.example`.
+
+**3.5 SMS via sms-simulator**
+SMS sendes som rigtige HTTP-kald med JSON til en selvbygget `sms-simulator`-container, der opfører
+sig som en rigtig SMS-udbyder og viser modtagne beskeder i en web-"telefon-indbakke". Adresse og
+nøgle står i `.env`, så en rigtig udbyder kan sættes ind senere uden kodeændringer.
+
+## 4. Kodekvalitet og konventioner
+
+- Koden MUST være ren, modulær og testbar med klare ansvarsområder.
+- Endpoints, databasemodeller og komponenter MUST følge faste navngivningskonventioner og de
+  besluttede arkitekturvalg.
+- Når agenten genererer kode, MUST den kort forklare, hvilket lag i 3-lags arkitekturen koden hører
+  til, og hvilken opgave i `tasks.md` den løser.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+Ændres reglerne, skrives det ind i dokumentet med et nyt versionsnummer:
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+- **Stor ændring** (en regel fjernes eller ændres, så den ikke passer med den gamle): første tal op
+  (1.0.0 → 2.0.0).
+- **Ny regel:** midterste tal op (1.0.0 → 1.1.0).
+- **Kun en præcisering:** sidste tal op (1.0.0 → 1.0.1).
+
+**Version**: 1.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
