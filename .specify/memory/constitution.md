@@ -68,6 +68,37 @@ nøgle står i `.env`, så en rigtig udbyder kan sættes ind senere uden kodeæn
 - Når agenten genererer kode, MUST den kort forklare, hvilket lag i 3-lags arkitekturen koden hører
   til, og hvilken opgave i `tasks.md` den løser.
 
+## 5. User stories: CCC og INVEST
+
+Alle user stories MUST følge de 3 C'er (CCC) og INVEST-kriterierne, som beskrevet i
+`Metoder/Invest_CCC.png`.
+
+**5.1 Card**
+Hver user story MUST starte med én kort sætning i formatet:
+*"Som [rolle] ønsker jeg [funktion], så [værdi]."*
+
+**5.2 Conversation**
+Afklaring (`/speckit-clarify`) MUST tage direkte udgangspunkt i de enkelte user stories og i
+CCC- og INVEST-kriterierne. Spørgsmålene skal afdække, om hver story opfylder kriterierne, og
+svarene skrives tilbage i den story, de handler om.
+
+**5.3 Confirmation**
+Hver user story MUST have acceptkriterier (Given/When/Then), der gør det entydigt at teste,
+om story'en er færdig ("done").
+
+**5.4 INVEST**
+Hver user story MUST være:
+
+- **Independent:** kan laves og testes uafhængigt af andre stories.
+- **Negotiable:** beskriver behovet, ikke en låst løsning (fx ikke bestemte UI-elementer).
+- **Valuable:** giver tydelig værdi for en bruger, udtrykt i Card-sætningens "så"-del.
+- **Estimable:** har et estimat (fx story points), så størrelsen kan vurderes.
+- **Small:** kan laves på kort tid. En story, der ikke kan, MUST deles op i mindre stories.
+- **Testable:** kan testes via acceptkriterierne i 5.3.
+
+**5.5 Dækning**
+Alle funktionelle krav i `spec.md` MUST kunne føres tilbage til mindst én user story.
+
 ## Governance
 
 Ændres reglerne, skrives det ind i dokumentet med et nyt versionsnummer:
@@ -77,4 +108,4 @@ nøgle står i `.env`, så en rigtig udbyder kan sættes ind senere uden kodeæn
 - **Ny regel:** midterste tal op (1.0.0 → 1.1.0).
 - **Kun en præcisering:** sidste tal op (1.0.0 → 1.0.1).
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-04
