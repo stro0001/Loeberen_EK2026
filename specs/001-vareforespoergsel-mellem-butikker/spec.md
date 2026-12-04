@@ -17,13 +17,21 @@
 - Q: Hvad sker der med historiske rækker, der mangler stylenr., kategori eller kundeoplysninger? → A: Alle rækker importeres og markeres som historiske. Manglende felter er tilladt, kategorien udledes af størrelsen, og der sendes ingen SMS.
 - Q: Skal den oprettende butik kunne annullere en kundeseddel eller en vare? → A: Nej, ingen annullering i denne version.
 - Q: Hvor længe må kundens navn og telefonnummer gemmes? → A: De anonymiseres automatisk 30 dage efter, at kundesedlen er afsluttet. Resten af data bevares til nøgletal.
+- Q: Hvordan håndteres afhængigheder mellem user stories (INVEST: Independent)? → A: Hver story får en linje "Afhænger af", og den uafhængige test bruger forudindlæste testdata, så story'en kan testes alene.
+- Q: Hvad er den største størrelse, en user story må have (INVEST: Small)? → A: Maks. 5 SP. Stories på 8 SP eller mere skal deles op.
+- Q: Hvor mange butikker og varer vises i nøgletallene "sender mest", "modtager mest" og "mest efterspurgte varer" (INVEST: Testable)? → A: Alle 7 butikker sorteret efter antal. Top 10 for varer.
+- Q: Skal muligheden for at rette SMS-teksten før afsendelse blive i US9, deles ud eller fjernes (INVEST: Small/Negotiable)? → A: Den bliver i US9 som nu (5 SP).
+- Q: Er estimaterne i story points endelige, eller skal de estimeres igen (INVEST: Estimable)? → A: De justeres løbende under implementering.
 
 ## User Scenarios & Testing *(mandatory)*
 
 Alle user stories følger CCC og INVEST (constitution afsnit 5). Hver story har en **Card**-sætning,
-et **estimat** i story points (Fibonacci: 1, 2, 3, 5, 8, hvor 1 er mindst), acceptkriterier
+et **estimat** i story points (Fibonacci: 1, 2, 3, 5, 8, hvor 1 er mindst; en story må højst
+være 5 SP, og stories på 8 SP eller mere skal deles op), acceptkriterier
 (**Confirmation**) og en uafhængig test. Afklaringer (**Conversation**) står under Clarifications og
-skrives ind i den story, de handler om. Hvilke krav hver story dækker, står i
+skrives ind i den story, de handler om. Hver story angiver, hvilke stories den **afhænger af**.
+Den uafhængige test bruger forudindlæste testdata i stedet for de stories, den afhænger af, så
+hver story kan testes alene. Hvilke krav hver story dækker, står i
 *Sporbarhed: krav → user stories* under Requirements.
 
 ### User Story 1 - Log på som butik (Priority: P1, Estimat: 2 SP)
@@ -35,6 +43,8 @@ Medarbejdere i samme butik deler butikkens login. Med et butik-login har man kun
 butiksfunktionerne.
 
 **Why this priority**: Alle andre butiksfunktioner skal vide, hvilken butik brugeren er fra.
+
+**Afhænger af**: Ingen.
 
 **Independent Test**: Log på med hver af de syv butik-logins, og kontrollér at systemet viser den
 rigtige butik, og at ledelsens nøgletal ikke kan åbnes.
@@ -61,6 +71,8 @@ eventuelt en bemærkning. Når kundesedlen gemmes, oprettes en forespørgsel til
 
 **Why this priority**: Uden kundesedler og forespørgsler findes der ingen data at svare på, ingen
 SMS'er og ingen nøgletal. Det er kernen i systemet.
+
+**Afhænger af**: US1.
 
 **Independent Test**: Log på som én butik, opret en kundeseddel med én vare, og kontrollér at
 forespørgslen vises som ny med en notifikation hos de seks andre butikker, men ikke hos den
@@ -90,6 +102,8 @@ Løbesko og løbetøj har størrelse, køn og valgfri farve. Tilbehør har i ste
 
 **Why this priority**: Uden størrelse og køn kan de andre butikker ikke finde den rigtige vare.
 
+**Afhænger af**: US2.
+
 **Independent Test**: Opret en vare i hver kategori, og kontrollér at kun de relevante felter vises,
 og at kun gyldige størrelser kan vælges.
 
@@ -116,6 +130,8 @@ kunde, der mangler flere ting, kun har én bestilling.
 **Why this priority**: Sparer tid og samler kundens besked, men én vare pr. kundeseddel er nok til
 den første brugbare version.
 
+**Afhænger af**: US2.
+
 **Independent Test**: Opret en kundeseddel med tre varer i forskellige kategorier, og kontrollér at
 alle tre indgår i den samme forespørgsel hos de andre butikker.
 
@@ -136,6 +152,8 @@ allerede sender.
 
 **Why this priority**: Uden svar bliver forespørgslen aldrig løst. Story 1, 2 og 5 udgør sammen den
 mindste brugbare løsning.
+
+**Afhænger af**: US1, US2.
 
 **Independent Test**: Med en eksisterende forespørgsel på to varer svarer en butik ja til den ene,
 og det kontrolleres, at netop den vare vises som løst hos de øvrige butikker, mens den anden stadig
@@ -166,6 +184,8 @@ oversigten kun viser det, der stadig kræver handling.
 
 **Why this priority**: Holder oversigterne rene og gør det muligt at give kunden besked før fristen.
 
+**Afhænger af**: US5.
+
 **Independent Test**: Lad alle seks andre butikker svare nej til en vare, og kontrollér at varen
 straks er "ikke tilgængelig".
 
@@ -186,6 +206,8 @@ vare ændrer status, så jeg ved, hvad jeg venter på, og kan holde kunden orien
 
 **Why this priority**: Butikken skal vide, om en vare er på vej, før den kan tage imod den og give
 kunden besked.
+
+**Afhænger af**: US5.
 
 **Independent Test**: Med en eksisterende forespørgsel svarer en anden butik ja til en vare, og det
 kontrolleres, at den oprettende butik får en notifikation og ser varen som "afventer modtagelse".
@@ -210,6 +232,8 @@ modtaget, når den ankommer, så det er registreret, at varen er klar til kunden
 
 **Why this priority**: Forudsætning for at kunden kan få besked om afhentning.
 
+**Afhænger af**: US5.
+
 **Independent Test**: Med en vare, der afventer modtagelse, markeres den som modtaget, og det
 kontrolleres, at status skifter til "modtaget".
 
@@ -232,6 +256,8 @@ udløbet). Før beskeden sendes, kan medarbejderen vælge at sende standardbeske
 rette teksten først.
 
 **Why this priority**: Afslutter processen for kunden. Forudsætter at varer kan markeres modtaget.
+
+**Afhænger af**: US8.
 
 **Independent Test**: Med en kundeseddel, hvor alle varer er markeret modtaget, vælges at sende
 standardbeskeden, og det kontrolleres, at kunden modtager én SMS med butik og varer.
@@ -257,6 +283,8 @@ så jeg ikke venter forgæves.
 
 **Why this priority**: Kunden skal ikke vente på varer, der aldrig kommer.
 
+**Afhænger af**: US6 (eller US11).
+
 **Independent Test**: Med en kundeseddel, hvor alle varer er ikke tilgængelige, kontrolleres det,
 at kunden automatisk modtager én afslags-SMS og ingen afhentnings-SMS.
 
@@ -276,6 +304,8 @@ at kunden automatisk modtager én afslags-SMS og ingen afhentnings-SMS.
 forespørgsler ikke hober sig op, og kunden ikke venter forgæves.
 
 **Why this priority**: Rydder op i åbne forespørgsler. Ikke nødvendig for den første brugbare version.
+
+**Afhænger af**: US2.
 
 **Independent Test**: Opret en forespørgsel med én vare, lad 5 dage gå (eller simulér det) uden et
 ja-svar, og kontrollér at varen bliver "udløbet", og at kunden får besked efter reglerne i Story 10.
@@ -298,6 +328,8 @@ ja-svar, og kontrollér at varen bliver "udløbet", og at kunden får besked eft
 
 **Why this priority**: Forudsætning for nøgletallene, men butikkerne kan arbejde uden.
 
+**Afhænger af**: Ingen.
+
 **Independent Test**: Log på med et ledelseslogin, og kontrollér at nøgletallene kan åbnes.
 
 **Acceptance Scenarios**:
@@ -316,15 +348,17 @@ beslutninger om lager og fordeling af varer.
 
 **Why this priority**: Giver ledelsen beslutningsgrundlag, men kræver at der findes data.
 
+**Afhænger af**: US12.
+
 **Independent Test**: Med et kendt sæt forespørgsler logges der på som leder, og det kontrolleres, at
 tallene stemmer med de kendte data.
 
 **Acceptance Scenarios**:
 
 1. **Given** en leder er logget på, **When** de åbner nøgletallene, **Then** ser de antal
-   forespørgsler, antal forsendelser, de butikker der sender mest, de butikker der modtager mest, de
-   mest efterspurgte varer (pr. varenummer og kategori), fordelingen på status og den gennemsnitlige
-   tid fra oprettelse til ja-svar.
+   forespørgsler, antal forsendelser, alle 7 butikker sorteret efter antal sendte varer, alle 7
+   butikker sorteret efter antal modtagne varer, de 10 mest efterspurgte varer (pr. varenummer og
+   kategori), fordelingen på status og den gennemsnitlige tid fra oprettelse til ja-svar.
 2. **Given** en leder vælger en periode, **When** tallene vises, **Then** dækker de kun forespørgsler
    i den valgte periode.
 
@@ -336,6 +370,8 @@ tallene stemmer med de kendte data.
 butikkerne og følge op på den enkelte butik.
 
 **Why this priority**: Uddyber kædens nøgletal.
+
+**Afhænger af**: US13.
 
 **Independent Test**: Med kendte data vælges én butik, og det kontrolleres, at kun den butiks tal
 vises.
@@ -354,6 +390,8 @@ systemet, så nøgletallene også dækker tiden før systemet blev taget i brug.
 
 **Why this priority**: Giver nøgletallene historisk værdi fra dag ét, men er ikke nødvendig for
 butikkernes daglige arbejde.
+
+**Afhænger af**: Ingen.
 
 **Independent Test**: Start systemet første gang med et kendt udtræk af de 7 butiksfaner, og
 kontrollér at alle rækker er importeret som historiske med korrekt kategori og status, og at ingen
@@ -380,6 +418,8 @@ SMS eller notifikationer er sendt.
 mine persondata er beskyttet.
 
 **Why this priority**: Krav om databeskyttelse, men påvirker ikke de daglige arbejdsgange.
+
+**Afhænger af**: US9, US10.
 
 **Independent Test**: Med en kundeseddel, der blev afsluttet for mere end 30 dage siden, kontrolleres
 det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevaret.
@@ -453,7 +493,7 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 **Ledelse og nøgletal**
 
-- **FR-026**: Ledelsen MUST kunne se nøgletal for hele kæden: antal forespørgsler, antal forsendelser, hvilke butikker der sender mest, hvilke der modtager mest, mest efterspurgte varer (pr. varenummer og kategori), fordeling på status samt gennemsnitlig tid fra oprettelse til ja-svar.
+- **FR-026**: Ledelsen MUST kunne se nøgletal for hele kæden: antal forespørgsler, antal forsendelser, alle 7 butikker sorteret efter antal sendte varer, alle 7 butikker sorteret efter antal modtagne varer, de 10 mest efterspurgte varer (pr. varenummer og kategori), fordeling på status samt gennemsnitlig tid fra oprettelse til ja-svar.
 - **FR-027**: Ledelsen MUST kunne vælge en enkelt butik og se de samme nøgletal for den butik.
 - **FR-028**: Ledelsen MUST kunne afgrænse nøgletallene til en tidsperiode.
 
@@ -540,4 +580,5 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - Butikker og ledelseslogins oprettes ved opstart og hentes ikke fra Google Sheets. Google Sheets bruges kun til historiske forespørgsler.
 - Kundesedler og varer kan ikke annulleres i denne version. Fortryder kunden, får forespørgslen lov at løbe til den er afgjort eller udløbet, og butikkerne kan bruge kommentarfeltet.
 - "Forsendelse" i nøgletal = en forespørgsel, som en butik har svaret ja til.
-- Estimaterne i story points er relative og foreløbige. De justeres i planlægningen.
+- Estimaterne i story points er relative og justeres løbende under implementering. Ændres et estimat,
+  opdateres story'en i spec'en (constitution 2.2), og en story, der når 8 SP, deles op.
