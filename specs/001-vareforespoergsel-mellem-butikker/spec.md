@@ -8,11 +8,21 @@
 
 **Input**: User description: "Løberen forespørgselssystem: en platform der understøtter medarbejdere og ledelse i forbindelse med forsendelse af varer mellem butikker. Medarbejdere logger på med butik-login, opretter kundesedler med påkrævet varenummer, initialer og kategori (løbesko/løbetøj/tilbehør), og forespørgslen sendes automatisk til de andre butikker, som svarer ja/nej. Modtager-butikken markerer varen som modtaget og kunden får en SMS. Forespørgsler uden svar udløber efter 5 dage. Ledelsen har personligt login og ser nøgletal for hele kæden og pr. butik."
 
+## Clarifications
+
+### Session 2026-12-04
+
+- Q: Hvilke data skal hentes fra Google Sheets ind i MySQL ved første opstart? → A: Kun historiske forespørgsler mellem butikker, dvs. de 7 butiksfaner (KBH, LY, Hill, RO, VE, AAL, AAR). Øvrige faner (fx "Lagervarer …") importeres ikke.
+- Q: Skal en varelinje have felterne fra Google Sheet (varenavn, farve, køn, antal)? → A: Ja, men kategorien vælges først, og felterne tilpasses kategorien: fælles felter er varenummer, varenavn, antal og bemærkning. Løbesko og løbetøj har derudover størrelse, køn og farve. Tilbehør har en fri note.
+- Q: Hvad sker der med historiske rækker, der mangler stylenr., kategori eller kundeoplysninger? → A: Alle rækker importeres og markeres som historiske. Manglende felter er tilladt, kategorien udledes af størrelsen, og der sendes ingen SMS.
+- Q: Skal den oprettende butik kunne annullere en kundeseddel eller en vare? → A: Nej, ingen annullering i denne version.
+- Q: Hvor længe må kundens navn og telefonnummer gemmes? → A: De anonymiseres automatisk 30 dage efter, at kundesedlen er afsluttet. Resten af data bevares til nøgletal.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Opret kundeseddel og send forespørgsel (Priority: P1)
 
-En medarbejder i en butik har en kunde, der ønsker en vare, som butikken ikke har på lager. Medarbejderen logger på med butikkens login og opretter en kundeseddel med kundens oplysninger og én eller flere ønskede varer. For hver vare vælger medarbejderen først kategori (løbesko, løbetøj eller tilbehør), skriver varenummeret og angiver størrelse eller note afhængigt af kategorien. Medarbejderen skriver sine initialer og gemmer. Forespørgslen sendes derefter automatisk til alle de andre butikker, som får en notifikation.
+En medarbejder i en butik har en kunde, der ønsker en vare, som butikken ikke har på lager. Medarbejderen logger på med butikkens login og opretter en kundeseddel med kundens oplysninger og én eller flere ønskede varer. For hver vare vælger medarbejderen først kategori (løbesko, løbetøj eller tilbehør), hvorefter formularen viser de felter, der passer til kategorien: varenummer, varenavn og antal for alle varer, størrelse, køn og farve for løbesko og løbetøj, og en fri note for tilbehør. Medarbejderen skriver sine initialer og gemmer. Forespørgslen sendes derefter automatisk til alle de andre butikker, som får en notifikation.
 
 **Why this priority**: Uden kundesedler og forespørgsler findes der ingen data at svare på, ingen SMS'er og ingen nøgletal. Det er kernen i systemet.
 
@@ -115,7 +125,7 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 - En butik forsøger at svare på en udløbet vare: svaret afvises med en besked om, at varen er udløbet.
 - En vare er svaret ja til, men en anden vare på samme kundeseddel er stadig åben: kunden får først besked, når alle varer er afgjort.
 - En vare er svaret ja til, men kommer aldrig frem til modtager-butikken: kunden får ingen SMS, før varen er markeret "modtaget". Det er butikkens ansvar at følge op med afsender-butikken.
-- En medarbejder skifter kategori efter at have valgt størrelse: den tidligere størrelse/note nulstilles, så der ikke gemmes en størrelse, der ikke passer til kategorien.
+- En medarbejder skifter kategori efter at have valgt størrelse: de kategori-specifikke felter (størrelse, køn, farve eller note) nulstilles, så der ikke gemmes en størrelse, der ikke passer til kategorien.
 - En kundeseddel uden varer: kan ikke gemmes.
 
 ## Requirements *(mandatory)*
@@ -136,7 +146,10 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 - **FR-007**: Varenummer MUST være påkrævet for hver vare.
 - **FR-008**: Løbetøj MUST have en størrelse valgt fra en fold-ud menu med XS, S, M, L og XL.
 - **FR-009**: Løbesko MUST have en US-størrelse valgt fra en fold-ud menu med US-skostørrelser.
-- **FR-010**: Tilbehør MUST have et fritekstfelt til en note (fx farve).
+- **FR-010**: Tilbehør MUST have et fritekstfelt til en note (fx farve eller "one size") i stedet for størrelse, køn og farve.
+- **FR-010a**: Alle varer MUST have varenavn (påkrævet) og antal (påkrævet, standard 1) og MAY have en valgfri bemærkning (fx et link til varen på loeberen.dk).
+- **FR-010b**: Løbesko og løbetøj MUST have køn valgt blandt Herre, Dame og Unisex og MAY have en valgfri farve.
+- **FR-010c**: Formularen MUST kun vise de felter, der hører til den valgte kategori.
 - **FR-011**: Systemet MUST afvise en kundeseddel, der mangler påkrævede felter, og vise hvad der mangler.
 
 **Forespørgsel og svar**
@@ -172,13 +185,27 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 
 - **FR-029**: Systemet MUST gemme hvem (butik og initialer) der oprettede kundesedlen, hvilke butikker der svarede hvad på hvilke varer og hvornår, og hvornår SMS'er blev sendt.
 
+**Persondata**
+
+- **FR-032**: Kundens navn og telefonnummer MUST anonymiseres automatisk 30 dage efter, at kundesedlen er afsluttet (alle varer afgjort og eventuelle SMS'er sendt). Varelinjer, svar, statusser og tidspunkter MUST bevares, så nøgletal og historik ikke påvirkes. SMS-beskedernes modtagernummer og tekst anonymiseres samtidig.
+
+**Initial dataindlæsning**
+
+- **FR-030**: Ved første opstart MUST systemet importere de historiske forespørgsler fra de 7 butiksfaner i Google Sheets (KBH, LY, Hill, RO, VE, AAL, AAR) til databasen. Fanens navn angiver den oprettende butik, og hver række er én varelinje med dato, initialer, stylenr., varenavn, farve, størrelse, køn, antal, ja/nej-svar pr. butik og bemærkninger. Andre faner (fx "Lagervarer Aarhus") MUST ikke importeres.
+- **FR-030a**: Importerede rækker MUST markeres som historiske og MUST ikke valideres efter reglerne for nye kundesedler (FR-005 til FR-011). Stylenr., kundens navn og telefonnummer MAY mangle.
+- **FR-030b**: Kategorien for en historisk række MUST udledes af størrelsen: et tal (fx 10,5 eller 8(41)) giver løbesko, XS/S/M/L/XL giver løbetøj, og alt andet (fx "one size", "-" eller tom) giver tilbehør.
+- **FR-030c**: Status for en historisk række MUST udledes af svarene: findes der et "ja", er varen modtaget med den første butik (fra venstre) med "ja" som afsender. Ellers er varen ikke tilgængelig. Svar MUST læses uden at skelne mellem store og små bogstaver ("Ja"/"ja", "Nej"/"nej").
+- **FR-030d**: Der MUST aldrig sendes SMS, oprettes notifikationer eller køres udløb for historiske rækker.
+- **FR-031**: Importerede historiske forespørgsler MUST indgå i ledelsens nøgletal på lige fod med nye forespørgsler.
+
 ### Key Entities
 
 - **Butik**: En af de syv butikker. Har et butik-login. Kan være oprettende (modtager) eller afsender.
 - **Leder**: En person i ledelsen med personligt login og adgang til nøgletal.
 - **Kundeseddel**: Oprettet af en butik med kundens navn og telefonnummer, medarbejderens initialer og tidspunkt. Indeholder én eller flere varelinjer.
-- **Varelinje**: En ønsket vare på en kundeseddel: kategori, varenummer og enten størrelse (XS-XL eller US-skostørrelse) eller en note. Har sin egen status (åben, afventer modtagelse, modtaget, ikke tilgængelig, udløbet) og eventuel afsender-butik.
+- **Varelinje**: En ønsket vare på en kundeseddel: kategori, varenummer, varenavn, antal og valgfri bemærkning. Løbesko og løbetøj har desuden størrelse (US-skostørrelse eller XS-XL), køn og valgfri farve. Tilbehør har i stedet en note. Har sin egen status (åben, afventer modtagelse, modtaget, ikke tilgængelig, udløbet) og eventuel afsender-butik.
 - **Forespørgsel**: Kundesedlens rundsending til de andre butikker. Har oprettelsestidspunkt, udløbsfrist (5 dage) og samlet status (åben eller afsluttet), afledt af varelinjernes status.
+- **Historisk markering**: Kundesedler og varelinjer importeret fra Google Sheets er markeret som historiske, er skrivebeskyttede og indgår kun i nøgletal og historik.
 - **Svar**: En butiks ja/nej på en bestemt varelinje med valgfri kommentar og tidspunkt.
 - **Notifikation**: Besked til en butik om en ny forespørgsel eller en statusændring. Kan være læst eller ulæst.
 - **SMS-besked**: Besked til kunden (afhentning, varer ikke tilgængelige eller ingen varer kan skaffes) med tekst, modtagernummer, tidspunkt og om den blev sendt.
@@ -195,6 +222,7 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 - **SC-009**: 100 % af kunder modtager de korrekte SMS'er efter udfaldet: én afhentnings-SMS (alle varer modtaget), afhentnings-SMS efterfulgt af SMS om ikke-tilgængelige varer (delvist), eller én afslags-SMS (ingen varer).
 - **SC-006**: 100 % af kundesedler, der mangler varenummer eller initialer, bliver afvist.
 - **SC-007**: En leder kan finde nøgletal for hele kæden og for en enkelt butik nøgletal på under 30 sekunder efter login.
+- **SC-010**: 100 % af afsluttede kundesedler, der er ældre end 30 dage, har anonymiseret kundenavn og telefonnummer.
 - **SC-008**: Nøgletallene stemmer 100 % overens med de registrerede forespørgsler for den valgte periode.
 
 ## Assumptions
@@ -208,4 +236,6 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 - Fristen på 5 dage regnes som 5 kalenderdøgn fra oprettelsen.
 - Et "nej"-svar kan ikke ændres til "ja" bagefter. Hvis det er nødvendigt, kan butikken skrive i kommentaren.
 - Forsendelsen fysisk mellem butikkerne (pakning, fragt) håndteres uden for systemet. Systemet registrerer kun at en butik sender (ja) og at modtager-butikken har modtaget varen.
+- Butikker og ledelseslogins oprettes ved opstart og hentes ikke fra Google Sheets. Google Sheets bruges kun til historiske forespørgsler.
+- Kundesedler og varer kan ikke annulleres i denne version. Fortryder kunden, får forespørgslen lov at løbe til den er afgjort eller udløbet, og butikkerne kan bruge kommentarfeltet.
 - "Forsendelse" i nøgletal = en forespørgsel, som en butik har svaret ja til.
