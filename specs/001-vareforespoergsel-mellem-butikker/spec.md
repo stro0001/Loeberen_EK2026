@@ -1,6 +1,6 @@
 # Feature Specification: Vareforespørgsel mellem butikker
 
-**Feature Branch**: `speckit-specify`
+**Feature Branch**: `speckit-specify-invest`
 
 **Created**: 2026-12-04
 
@@ -20,102 +20,378 @@
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Opret kundeseddel og send forespørgsel (Priority: P1)
+Alle user stories følger CCC og INVEST (constitution afsnit 5). Hver story har en **Card**-sætning,
+et **estimat** i story points (Fibonacci: 1, 2, 3, 5, 8, hvor 1 er mindst), acceptkriterier
+(**Confirmation**) og en uafhængig test. Afklaringer (**Conversation**) står under Clarifications og
+skrives ind i den story, de handler om. Hvilke krav hver story dækker, står i
+*Sporbarhed: krav → user stories* under Requirements.
 
-En medarbejder i en butik har en kunde, der ønsker en vare, som butikken ikke har på lager. Medarbejderen logger på med butikkens login og opretter en kundeseddel med kundens oplysninger og én eller flere ønskede varer. For hver vare vælger medarbejderen først kategori (løbesko, løbetøj eller tilbehør), hvorefter formularen viser de felter, der passer til kategorien: varenummer, varenavn og antal for alle varer, størrelse, køn og farve for løbesko og løbetøj, og en fri note for tilbehør. Medarbejderen skriver sine initialer og gemmer. Forespørgslen sendes derefter automatisk til alle de andre butikker, som får en notifikation.
+### User Story 1 - Log på som butik (Priority: P1, Estimat: 2 SP)
 
-**Why this priority**: Uden kundesedler og forespørgsler findes der ingen data at svare på, ingen SMS'er og ingen nøgletal. Det er kernen i systemet.
+**Card**: Som medarbejder i en butik ønsker jeg at logge på med butikkens login, så alt, hvad jeg
+opretter og svarer, bliver registreret på min butik.
 
-**Independent Test**: Log på som én butik, opret en kundeseddel med en vare i hver kategori, og kontrollér at forespørgslen vises som ny i de seks andre butikkers oversigt med en notifikation.
+Medarbejdere i samme butik deler butikkens login. Med et butik-login har man kun adgang til
+butiksfunktionerne.
 
-**Acceptance Scenarios**:
+**Why this priority**: Alle andre butiksfunktioner skal vide, hvilken butik brugeren er fra.
 
-1. **Given** en medarbejder er logget på som Roskilde, **When** de opretter en kundeseddel med kundens navn og telefonnummer, én vare i kategorien løbesko med varenummer og US-størrelse samt deres initialer, **Then** gemmes kundesedlen og en forespørgsel med notifikation vises hos Lyngby, Hillerød, København, Aarhus, Vejle og Aalborg, men ikke hos Roskilde.
-2. **Given** medarbejderen har valgt kategorien løbetøj, **When** de skal angive størrelse, **Then** kan de kun vælge mellem XS, S, M, L og XL fra en fold-ud menu.
-3. **Given** medarbejderen har valgt kategorien løbesko, **When** de skal angive størrelse, **Then** kan de vælge en US-skostørrelse fra en fold-ud menu.
-4. **Given** medarbejderen har valgt kategorien tilbehør, **When** de udfylder varen, **Then** kan de skrive en fri note (fx farve) i stedet for at vælge en størrelse.
-5. **Given** en vare mangler varenummer, eller kundesedlen mangler initialer, **When** medarbejderen forsøger at gemme, **Then** afvises kundesedlen med en tydelig besked om, hvad der mangler, og der sendes ingen forespørgsel.
-6. **Given** en kunde ønsker flere varer, **When** medarbejderen tilføjer flere varer til samme kundeseddel, **Then** indgår alle varerne i den samme forespørgsel.
-
----
-
-### User Story 2 - Andre butikker besvarer forespørgslen (Priority: P1)
-
-En medarbejder i en anden butik ser en ny forespørgsel i sin oversigt. For hver vare på forespørgslen kan medarbejderen hurtigt svare "ja" (vi har varen og sender den) eller "nej" (vi har den ikke) og skrive en kommentar. Når én butik har svaret ja til en vare, markeres den vare som løst hos alle de andre butikker, så de ikke bruger tid på den. Er alle varer på forespørgslen afgjort, markeres hele forespørgslen som løst.
-
-**Why this priority**: Uden svar fra de andre butikker bliver forespørgslen aldrig løst. Story 1 og 2 udgør sammen den mindste brugbare løsning.
-
-**Independent Test**: Opret en forespørgsel med to varer fra én butik, svar "ja" til den ene vare fra en anden butik, og kontrollér at netop den vare vises som løst hos de øvrige fem butikker, mens den anden vare stadig er åben.
+**Independent Test**: Log på med hver af de syv butik-logins, og kontrollér at systemet viser den
+rigtige butik, og at ledelsens nøgletal ikke kan åbnes.
 
 **Acceptance Scenarios**:
 
-1. **Given** en åben forespørgsel fra Roskilde med én vare, **When** Aarhus svarer "ja" med kommentaren "Sendes i morgen", **Then** markeres varen som løst hos Lyngby, Hillerød, København, Vejle og Aalborg, og Aarhus står som afsender-butik for varen.
-2. **Given** en åben forespørgsel med to varer (A og B), **When** Aarhus svarer "ja" til A og "nej" til B, **Then** er A løst med Aarhus som afsender, mens B forbliver åben hos de butikker, der ikke har svaret på B.
-3. **Given** en åben forespørgsel med to varer, **When** Vejle svarer "ja" til A og Aalborg svarer "ja" til B, **Then** er begge varer løst med hver sin afsender-butik, og hele forespørgslen markeres som løst hos alle andre butikker.
-4. **Given** en vare allerede er løst af en anden butik, **When** en medarbejder åbner forespørgslen, **Then** kan de se, at varen er løst, og de kan ikke længere svare "ja" til den.
-5. **Given** en medarbejder svarer på en vare, **When** de svarer, **Then** kan de svare med ét klik pr. vare (ja/nej) og valgfrit tilføje en kommentar.
+1. **Given** det gyldige login for Roskilde, **When** medarbejderen logger på, **Then** er de logget
+   på som Roskilde og har adgang til kundesedler, forespørgsler, svar og modtagelse.
+2. **Given** et forkert brugernavn eller password, **When** der forsøges at logge på, **Then**
+   afvises login.
+3. **Given** en medarbejder er logget på som butik, **When** de forsøger at åbne ledelsens nøgletal,
+   **Then** nægtes adgangen.
 
 ---
 
-### User Story 3 - Modtager-butikken følger status og markerer varen som modtaget (Priority: P2)
+### User Story 2 - Opret kundeseddel og send forespørgsel (Priority: P1, Estimat: 5 SP)
 
-Butikken, der oprettede forespørgslen, får en notifikation, når status på en vare ændrer sig. For hver vare kan de se, om den "afventer modtagelse" (en butik har sagt ja) eller er "ikke tilgængelig" (alle butikker har sagt nej, eller fristen er udløbet). Når en vare ankommer, klikker medarbejderen "modtaget" på varen.
+**Card**: Som medarbejder ønsker jeg at oprette en kundeseddel for en vare, vi ikke har på lager, så
+de andre butikker automatisk bliver spurgt, om de kan sende den.
 
-Kunden får besked, når alle varer på kundesedlen er afgjort, dvs. enten modtaget i butikken eller ikke tilgængelige:
-- **Alle varer modtaget:** én SMS om, at bestillingen kan hentes i butikken.
-- **Nogle varer modtaget, andre ikke tilgængelige:** først en SMS om, at de modtagne varer kan hentes, og lige efter en SMS om, at de øvrige varer ikke er tilgængelige.
-- **Ingen varer kan skaffes:** kun én SMS om, at varerne desværre ikke kan skaffes. Den sendes automatisk.
+Medarbejderen angiver kundens navn og telefonnummer, sine initialer og en vare. For varen vælges
+først kategori (løbesko, løbetøj eller tilbehør), og derefter angives varenummer, varenavn, antal og
+eventuelt en bemærkning. Når kundesedlen gemmes, oprettes en forespørgsel til alle andre butikker.
 
-Før afhentnings-SMS'en sendes, spørger systemet "Vil du sende automatisk SMS til kunden?". Ved "ja" sendes standardbeskeden. Ved "nej" vises SMS-udkastet, som medarbejderen kan rette i og derefter sende. Beskeden om ikke-tilgængelige varer sendes lige efter afhentnings-SMS'en.
+**Why this priority**: Uden kundesedler og forespørgsler findes der ingen data at svare på, ingen
+SMS'er og ingen nøgletal. Det er kernen i systemet.
 
-**Why this priority**: Gør processen færdig og giver kunden besked. Forudsætter at Story 1 og 2 virker.
-
-**Independent Test**: Med en kundeseddel på to varer, hvor en anden butik har svaret ja til den ene og alle har svaret nej til den anden, logges der på som modtager-butikken, "modtaget" klikkes på den første vare, og det kontrolleres at kunden modtager afhentnings-SMS'en efterfulgt af SMS'en om den ikke-tilgængelige vare.
+**Independent Test**: Log på som én butik, opret en kundeseddel med én vare, og kontrollér at
+forespørgslen vises som ny med en notifikation hos de seks andre butikker, men ikke hos den
+oprettende.
 
 **Acceptance Scenarios**:
 
-1. **Given** en anden butik har svaret ja til en vare, **When** modtager-butikken åbner sin oversigt, **Then** har de fået en notifikation, og varen står som "afventer modtagelse" med afsender-butik og kommentar.
-2. **Given** alle andre butikker har svaret nej til en vare, **When** modtager-butikken åbner sin oversigt, **Then** har de fået en notifikation, og varen står som "ikke tilgængelig".
-3. **Given** en kundeseddel med to varer, som begge afventer modtagelse, **When** medarbejderen har klikket "modtaget" på begge varer og vælger "ja" til automatisk SMS, **Then** sendes én SMS til kunden om, at bestillingen kan hentes i butikken.
-4. **Given** en kundeseddel med vare A modtaget og vare B ikke tilgængelig, **When** medarbejderen bekræfter afhentnings-SMS'en, **Then** modtager kunden først en SMS om, at vare A kan hentes, og lige efter en SMS om, at vare B ikke er tilgængelig.
-5. **Given** alle varer på en kundeseddel er ikke tilgængelige, **When** den sidste vare bliver afgjort, **Then** modtager kunden automatisk én SMS om, at varerne desværre ikke kan skaffes.
-6. **Given** medarbejderen vælger "nej" til automatisk SMS, **When** SMS-udkastet vises, **Then** kan de rette i teksten, og beskeden sendes først, når de trykker send.
-7. **Given** en kundeseddel med en vare, der stadig er åben, **When** medarbejderen klikker "modtaget" på en anden vare, **Then** sendes der endnu ingen SMS, før alle varer er afgjort.
+1. **Given** en medarbejder er logget på som Roskilde, **When** de opretter en kundeseddel med
+   kundens navn og telefonnummer, deres initialer og én vare med kategori, varenummer, varenavn og
+   antal, **Then** gemmes kundesedlen, og en forespørgsel med notifikation vises hos Lyngby,
+   Hillerød, København, Aarhus, Vejle og Aalborg, men ikke hos Roskilde.
+2. **Given** medarbejderen ikke angiver antal, **When** kundesedlen gemmes, **Then** er antallet 1.
+3. **Given** en vare mangler varenummer, varenavn eller kategori, eller kundesedlen mangler
+   initialer, kundenavn eller telefonnummer, **When** medarbejderen forsøger at gemme, **Then**
+   afvises kundesedlen med en tydelig besked om, hvad der mangler, og der sendes ingen forespørgsel.
+4. **Given** en kundeseddel er gemt, **When** man ser på den, **Then** fremgår den oprettende butik,
+   medarbejderens initialer og tidspunktet.
 
 ---
 
-### User Story 4 - Automatisk udløb efter 5 dage (Priority: P2)
+### User Story 3 - Felter der passer til varens kategori (Priority: P1, Estimat: 3 SP)
 
-Hvis ingen butik har svaret ja til en vare inden for 5 dage, markeres varen automatisk som udløbet og dermed ikke tilgængelig. Kunden får besked efter de samme regler som i Story 3. Hvis ingen af varerne kan skaffes, får kunden automatisk én SMS om det.
+**Card**: Som medarbejder ønsker jeg, at jeg kun skal udfylde de felter, der passer til varens
+kategori, så jeg hurtigt kan beskrive varen præcist og ikke kan vælge en størrelse, der ikke findes.
 
-**Why this priority**: Sikrer at kunder ikke venter forgæves, og at åbne forespørgsler ikke hober sig op. Ikke nødvendig for den første brugbare version.
+Løbesko og løbetøj har størrelse, køn og valgfri farve. Tilbehør har i stedet en fri note.
 
-**Independent Test**: Opret en forespørgsel med én vare, lad 5 dage gå (eller simulér det) uden et ja-svar, og kontrollér at varen bliver "udløbet", og at kunden modtager SMS'en om, at varen ikke kan skaffes.
+**Why this priority**: Uden størrelse og køn kan de andre butikker ikke finde den rigtige vare.
+
+**Independent Test**: Opret en vare i hver kategori, og kontrollér at kun de relevante felter vises,
+og at kun gyldige størrelser kan vælges.
 
 **Acceptance Scenarios**:
 
-1. **Given** en forespørgsel, hvor ingen varer har fået et ja-svar, er 5 dage gammel, **When** fristen passeres, **Then** markeres alle varer som udløbet hos alle butikker, og kunden modtager automatisk én SMS om, at varerne ikke kunne skaffes.
-2. **Given** en forespørgsel med to varer, hvor kun vare A fik et ja-svar, **When** fristen passeres, **Then** udløber kun vare B, og kunden får SMS'en om, at vare B ikke er tilgængelig, lige efter afhentnings-SMS'en for vare A.
-3. **Given** en vare fik et ja-svar inden for 5 dage, **When** fristen passeres, **Then** udløber varen ikke.
+1. **Given** kategorien løbetøj er valgt, **When** størrelsen angives, **Then** kan der kun vælges
+   mellem XS, S, M, L og XL.
+2. **Given** kategorien løbesko er valgt, **When** størrelsen angives, **Then** kan der kun vælges en
+   US-skostørrelse.
+3. **Given** kategorien løbesko eller løbetøj er valgt, **When** varen udfyldes, **Then** skal køn
+   vælges blandt Herre, Dame og Unisex, og farve kan angives valgfrit.
+4. **Given** kategorien tilbehør er valgt, **When** varen udfyldes, **Then** vises hverken størrelse,
+   køn eller farve, men en fri note (fx farve eller "one size").
+5. **Given** en størrelse er valgt, **When** medarbejderen skifter kategori, **Then** nulstilles de
+   kategori-specifikke felter.
 
 ---
 
-### User Story 5 - Ledelsen ser nøgletal (Priority: P3)
+### User Story 4 - Flere varer på samme kundeseddel (Priority: P2, Estimat: 2 SP)
 
-En leder logger på med sit personlige login og ser en oversigt med nøgletal for hele kæden: antal forespørgsler og forsendelser, hvilke butikker der sender mest, hvilke der modtager mest, hvilke varer der oftest bliver efterspurgt, samt andelen af forespørgsler der bliver løst eller udløber. Lederen kan vælge en enkelt butik og se de samme tal for den butik.
+**Card**: Som medarbejder ønsker jeg at kunne tilføje flere varer til den samme kundeseddel, så en
+kunde, der mangler flere ting, kun har én bestilling.
 
-**Why this priority**: Giver ledelsen beslutningsgrundlag, men kræver at der allerede findes data fra Story 1-4.
+**Why this priority**: Sparer tid og samler kundens besked, men én vare pr. kundeseddel er nok til
+den første brugbare version.
 
-**Independent Test**: Med et sæt kendte forespørgsler logges der på som leder, og det kontrolleres at tallene for kæden og for en valgt butik stemmer med de kendte data.
+**Independent Test**: Opret en kundeseddel med tre varer i forskellige kategorier, og kontrollér at
+alle tre indgår i den samme forespørgsel hos de andre butikker.
 
 **Acceptance Scenarios**:
 
-1. **Given** en leder er logget på, **When** de åbner oversigten, **Then** ser de antal forespørgsler, antal forsendelser, top-afsender-butikker, top-modtager-butikker, mest efterspurgte varer og fordelingen af status (åben, afventer modtagelse, modtaget, ikke tilgængelig, udløbet).
-2. **Given** en leder er på oversigten, **When** de vælger fx Vejle, **Then** ser de nøgletallene for Vejle alene.
-3. **Given** en leder vælger en periode, **When** tallene vises, **Then** dækker de kun forespørgsler i den valgte periode.
-4. **Given** en bruger er logget på med et butik-login, **When** de forsøger at åbne ledelsens oversigt, **Then** nægtes adgangen.
+1. **Given** en kunde ønsker flere varer, **When** medarbejderen tilføjer dem til samme kundeseddel
+   og gemmer, **Then** indgår alle varerne i den samme forespørgsel, og hver vare har sin egen status.
+2. **Given** alle varer er fjernet fra en kundeseddel, **When** medarbejderen forsøger at gemme,
+   **Then** afvises kundesedlen.
 
 ---
+
+### User Story 5 - Besvar en forespørgsel (Priority: P1, Estimat: 3 SP)
+
+**Card**: Som medarbejder i en anden butik ønsker jeg hurtigt at kunne svare ja eller nej til hver
+vare på en forespørgsel, så kunden får sin vare, og vi ikke spilder tid på varer, som en anden butik
+allerede sender.
+
+**Why this priority**: Uden svar bliver forespørgslen aldrig løst. Story 1, 2 og 5 udgør sammen den
+mindste brugbare løsning.
+
+**Independent Test**: Med en eksisterende forespørgsel på to varer svarer en butik ja til den ene,
+og det kontrolleres, at netop den vare vises som løst hos de øvrige butikker, mens den anden stadig
+er åben.
+
+**Acceptance Scenarios**:
+
+1. **Given** en åben forespørgsel fra Roskilde med én vare, **When** Aarhus svarer "ja" med
+   kommentaren "Sendes i morgen", **Then** markeres varen som løst hos de andre butikker, og Aarhus
+   står som afsender-butik.
+2. **Given** en åben forespørgsel med vare A og B, **When** Aarhus svarer "ja" til A og "nej" til B,
+   **Then** er A løst med Aarhus som afsender, mens B forbliver åben hos de butikker, der ikke har
+   svaret på B.
+3. **Given** en vare allerede er løst af en anden butik, **When** en medarbejder åbner
+   forespørgslen, **Then** kan de se, at varen er løst, og kan ikke svare "ja" til den.
+4. **Given** en medarbejder svarer på en vare, **When** de svarer, **Then** kræver svaret kun valget
+   ja/nej, og en kommentar er valgfri.
+5. **Given** en butik har svaret, **When** man ser på varen, **Then** fremgår hvilken butik der svarede
+   hvad og hvornår.
+
+---
+
+### User Story 6 - Varen eller forespørgslen er afgjort (Priority: P2, Estimat: 2 SP)
+
+**Card**: Som medarbejder ønsker jeg, at en vare straks bliver markeret som ikke tilgængelig, når
+alle andre butikker har sagt nej, og at en forespørgsel lukkes, når alle varer er afgjort, så
+oversigten kun viser det, der stadig kræver handling.
+
+**Why this priority**: Holder oversigterne rene og gør det muligt at give kunden besked før fristen.
+
+**Independent Test**: Lad alle seks andre butikker svare nej til en vare, og kontrollér at varen
+straks er "ikke tilgængelig".
+
+**Acceptance Scenarios**:
+
+1. **Given** en åben vare, **When** den sjette og sidste anden butik svarer "nej", **Then** markeres
+   varen straks som "ikke tilgængelig" uden at vente på fristen.
+2. **Given** en forespørgsel med to varer, **When** Vejle svarer "ja" til A og Aalborg svarer "ja" til
+   B, **Then** er begge varer løst med hver sin afsender-butik, og hele forespørgslen markeres som
+   afsluttet hos alle andre butikker.
+
+---
+
+### User Story 7 - Følg status på mine forespørgsler (Priority: P2, Estimat: 3 SP)
+
+**Card**: Som medarbejder i den butik, der oprettede forespørgslen, ønsker jeg at få besked, når en
+vare ændrer status, så jeg ved, hvad jeg venter på, og kan holde kunden orienteret.
+
+**Why this priority**: Butikken skal vide, om en vare er på vej, før den kan tage imod den og give
+kunden besked.
+
+**Independent Test**: Med en eksisterende forespørgsel svarer en anden butik ja til en vare, og det
+kontrolleres, at den oprettende butik får en notifikation og ser varen som "afventer modtagelse".
+
+**Acceptance Scenarios**:
+
+1. **Given** en anden butik har svaret ja til en vare, **When** den oprettende butik åbner sin
+   oversigt, **Then** har de fået en notifikation, og varen står som "afventer modtagelse" med
+   afsender-butik og kommentar.
+2. **Given** alle andre butikker har svaret nej til en vare, eller varen er udløbet, **When** den
+   oprettende butik åbner sin oversigt, **Then** har de fået en notifikation, og varen står som
+   "ikke tilgængelig" eller "udløbet".
+3. **Given** en kundeseddel med flere varer, **When** oversigten vises, **Then** ses status for hver
+   vare: åben, afventer modtagelse, modtaget, ikke tilgængelig eller udløbet.
+
+---
+
+### User Story 8 - Markér en vare som modtaget (Priority: P2, Estimat: 1 SP)
+
+**Card**: Som medarbejder i den butik, der oprettede forespørgslen, ønsker jeg at markere en vare som
+modtaget, når den ankommer, så det er registreret, at varen er klar til kunden.
+
+**Why this priority**: Forudsætning for at kunden kan få besked om afhentning.
+
+**Independent Test**: Med en vare, der afventer modtagelse, markeres den som modtaget, og det
+kontrolleres, at status skifter til "modtaget".
+
+**Acceptance Scenarios**:
+
+1. **Given** en vare afventer modtagelse, **When** medarbejderen markerer den som modtaget, **Then**
+   skifter status til "modtaget".
+2. **Given** en vare er åben eller ikke tilgængelig, **When** medarbejderen forsøger at markere den
+   som modtaget, **Then** er det ikke muligt.
+
+---
+
+### User Story 9 - Kunden får besked om afhentning (Priority: P2, Estimat: 5 SP)
+
+**Card**: Som kunde ønsker jeg at få en SMS, når mine varer er kommet til butikken, så jeg ved,
+hvornår og hvor jeg kan hente dem.
+
+Kunden får først besked, når alle varer på kundesedlen er afgjort (modtaget, ikke tilgængelige eller
+udløbet). Før beskeden sendes, kan medarbejderen vælge at sende standardbeskeden automatisk eller at
+rette teksten først.
+
+**Why this priority**: Afslutter processen for kunden. Forudsætter at varer kan markeres modtaget.
+
+**Independent Test**: Med en kundeseddel, hvor alle varer er markeret modtaget, vælges at sende
+standardbeskeden, og det kontrolleres, at kunden modtager én SMS med butik og varer.
+
+**Acceptance Scenarios**:
+
+1. **Given** en kundeseddel med to varer, der begge er modtaget, **When** medarbejderen vælger at
+   sende standardbeskeden automatisk, **Then** sendes én SMS om, at bestillingen kan hentes, med
+   butikkens navn og varerne.
+2. **Given** medarbejderen vælger ikke at sende standardbeskeden automatisk, **When** SMS-udkastet
+   vises, **Then** kan teksten rettes, og beskeden sendes først, når medarbejderen bekræfter.
+3. **Given** en kundeseddel med en vare, der stadig er åben, **When** en anden vare markeres som
+   modtaget, **Then** sendes der endnu ingen SMS.
+4. **Given** en SMS er sendt, **When** man ser på kundesedlen, **Then** fremgår hvornår SMS'en blev
+   sendt.
+
+---
+
+### User Story 10 - Kunden får besked om varer, der ikke kan skaffes (Priority: P2, Estimat: 3 SP)
+
+**Card**: Som kunde ønsker jeg at få besked, hvis nogle af eller alle mine varer ikke kan skaffes,
+så jeg ikke venter forgæves.
+
+**Why this priority**: Kunden skal ikke vente på varer, der aldrig kommer.
+
+**Independent Test**: Med en kundeseddel, hvor alle varer er ikke tilgængelige, kontrolleres det,
+at kunden automatisk modtager én afslags-SMS og ingen afhentnings-SMS.
+
+**Acceptance Scenarios**:
+
+1. **Given** en kundeseddel med vare A modtaget og vare B ikke tilgængelig, **When** afhentnings-SMS'en
+   for A sendes, **Then** modtager kunden lige efter en SMS om, at vare B ikke er tilgængelig.
+2. **Given** alle varer på en kundeseddel er ikke tilgængelige eller udløbet, **When** den sidste vare
+   bliver afgjort, **Then** modtager kunden automatisk én SMS om, at varerne desværre ikke kan
+   skaffes, og ingen afhentnings-SMS.
+
+---
+
+### User Story 11 - Automatisk udløb efter 5 dage (Priority: P2, Estimat: 3 SP)
+
+**Card**: Som medarbejder ønsker jeg, at varer uden ja-svar automatisk udløber efter 5 dage, så
+forespørgsler ikke hober sig op, og kunden ikke venter forgæves.
+
+**Why this priority**: Rydder op i åbne forespørgsler. Ikke nødvendig for den første brugbare version.
+
+**Independent Test**: Opret en forespørgsel med én vare, lad 5 dage gå (eller simulér det) uden et
+ja-svar, og kontrollér at varen bliver "udløbet", og at kunden får besked efter reglerne i Story 10.
+
+**Acceptance Scenarios**:
+
+1. **Given** en forespørgsel uden ja-svar er 5 dage gammel, **When** fristen passeres, **Then**
+   markeres alle varer som udløbet hos alle butikker, og kunden modtager automatisk én SMS om, at
+   varerne ikke kunne skaffes.
+2. **Given** en forespørgsel med to varer, hvor kun A fik et ja-svar, **When** fristen passeres,
+   **Then** udløber kun B.
+3. **Given** en vare fik et ja-svar inden for 5 dage, **When** fristen passeres, **Then** udløber
+   varen ikke.
+
+---
+
+### User Story 12 - Personligt ledelseslogin (Priority: P3, Estimat: 2 SP)
+
+**Card**: Som leder ønsker jeg et personligt login, så kun ledelsen har adgang til kædens nøgletal.
+
+**Why this priority**: Forudsætning for nøgletallene, men butikkerne kan arbejde uden.
+
+**Independent Test**: Log på med et ledelseslogin, og kontrollér at nøgletallene kan åbnes.
+
+**Acceptance Scenarios**:
+
+1. **Given** et oprettet ledelseslogin, **When** lederen logger på, **Then** har de adgang til
+   nøgletallene.
+2. **Given** et forkert brugernavn eller password, **When** der forsøges at logge på, **Then**
+   afvises login.
+
+---
+
+### User Story 13 - Nøgletal for hele kæden (Priority: P3, Estimat: 5 SP)
+
+**Card**: Som leder ønsker jeg at se nøgletal for hele kæden i en valgt periode, så jeg kan træffe
+beslutninger om lager og fordeling af varer.
+
+**Why this priority**: Giver ledelsen beslutningsgrundlag, men kræver at der findes data.
+
+**Independent Test**: Med et kendt sæt forespørgsler logges der på som leder, og det kontrolleres, at
+tallene stemmer med de kendte data.
+
+**Acceptance Scenarios**:
+
+1. **Given** en leder er logget på, **When** de åbner nøgletallene, **Then** ser de antal
+   forespørgsler, antal forsendelser, de butikker der sender mest, de butikker der modtager mest, de
+   mest efterspurgte varer (pr. varenummer og kategori), fordelingen på status og den gennemsnitlige
+   tid fra oprettelse til ja-svar.
+2. **Given** en leder vælger en periode, **When** tallene vises, **Then** dækker de kun forespørgsler
+   i den valgte periode.
+
+---
+
+### User Story 14 - Nøgletal for en enkelt butik (Priority: P3, Estimat: 2 SP)
+
+**Card**: Som leder ønsker jeg at se de samme nøgletal for en enkelt butik, så jeg kan sammenligne
+butikkerne og følge op på den enkelte butik.
+
+**Why this priority**: Uddyber kædens nøgletal.
+
+**Independent Test**: Med kendte data vælges én butik, og det kontrolleres, at kun den butiks tal
+vises.
+
+**Acceptance Scenarios**:
+
+1. **Given** en leder ser nøgletallene, **When** de vælger fx Vejle, **Then** ser de nøgletallene for
+   Vejle alene, også inden for en valgt periode.
+
+---
+
+### User Story 15 - Historiske forespørgsler med i systemet (Priority: P3, Estimat: 5 SP)
+
+**Card**: Som leder ønsker jeg, at de historiske forespørgsler fra Google Sheets bliver indlæst i
+systemet, så nøgletallene også dækker tiden før systemet blev taget i brug.
+
+**Why this priority**: Giver nøgletallene historisk værdi fra dag ét, men er ikke nødvendig for
+butikkernes daglige arbejde.
+
+**Independent Test**: Start systemet første gang med et kendt udtræk af de 7 butiksfaner, og
+kontrollér at alle rækker er importeret som historiske med korrekt kategori og status, og at ingen
+SMS eller notifikationer er sendt.
+
+**Acceptance Scenarios**:
+
+1. **Given** systemet startes første gang, **When** importen kører, **Then** importeres alle rækker fra
+   fanerne KBH, LY, Hill, RO, VE, AAL og AAR, og andre faner (fx "Lagervarer Aarhus") springes over.
+2. **Given** en række mangler stylenr., kategori eller kundeoplysninger, **When** den importeres,
+   **Then** importeres den alligevel og markeres som historisk.
+3. **Given** en række har størrelsen "10,5", "M" eller "one size", **When** kategorien udledes,
+   **Then** bliver den henholdsvis løbesko, løbetøj og tilbehør.
+4. **Given** en række har "Nej" fra Lyngby og "ja" fra Aarhus, **When** status udledes, **Then** er
+   varen modtaget med Aarhus som afsender (store og små bogstaver er ligegyldige).
+5. **Given** importen er færdig, **When** en leder ser nøgletallene, **Then** indgår de historiske
+   forespørgsler, og der er hverken sendt SMS, oprettet notifikationer eller kørt udløb for dem.
+
+---
+
+### User Story 16 - Kundens persondata slettes efter brug (Priority: P3, Estimat: 2 SP)
+
+**Card**: Som kunde ønsker jeg, at mit navn og telefonnummer ikke gemmes længere end nødvendigt, så
+mine persondata er beskyttet.
+
+**Why this priority**: Krav om databeskyttelse, men påvirker ikke de daglige arbejdsgange.
+
+**Independent Test**: Med en kundeseddel, der blev afsluttet for mere end 30 dage siden, kontrolleres
+det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevaret.
+
+**Acceptance Scenarios**:
+
+1. **Given** en kundeseddel blev afsluttet for 30 dage siden, **When** fristen passeres, **Then**
+   anonymiseres kundens navn og telefonnummer samt modtagernummer og tekst i kundens SMS'er.
+2. **Given** en kundeseddel er anonymiseret, **When** en leder ser nøgletallene, **Then** indgår
+   kundesedlens varer, svar, statusser og tidspunkter uændret.
+3. **Given** en kundeseddel ikke er afsluttet, **When** der er gået 30 dage, **Then** anonymiseres
+   den ikke.
 
 ### Edge Cases
 
@@ -144,8 +420,8 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 - **FR-005**: Medarbejderens initialer MUST være påkrævet på hver kundeseddel.
 - **FR-006**: For hver vare MUST kategorien vælges først blandt: løbesko, løbetøj og tilbehør.
 - **FR-007**: Varenummer MUST være påkrævet for hver vare.
-- **FR-008**: Løbetøj MUST have en størrelse valgt fra en fold-ud menu med XS, S, M, L og XL.
-- **FR-009**: Løbesko MUST have en US-størrelse valgt fra en fold-ud menu med US-skostørrelser.
+- **FR-008**: Løbetøj MUST have en størrelse valgt fra en fast liste med XS, S, M, L og XL.
+- **FR-009**: Løbesko MUST have en US-størrelse valgt fra en fast liste med US-skostørrelser.
 - **FR-010**: Tilbehør MUST have et fritekstfelt til en note (fx farve eller "one size") i stedet for størrelse, køn og farve.
 - **FR-010a**: Alle varer MUST have varenavn (påkrævet) og antal (påkrævet, standard 1) og MAY have en valgfri bemærkning (fx et link til varen på loeberen.dk).
 - **FR-010b**: Løbesko og løbetøj MUST have køn valgt blandt Herre, Dame og Unisex og MAY have en valgfri farve.
@@ -166,7 +442,7 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 - **FR-018**: Den oprettende butik MUST kunne se status pr. vare: åben, afventer modtagelse, modtaget, ikke tilgængelig og udløbet.
 - **FR-019**: Den oprettende butik MUST kunne markere en vare som "modtaget", når den afventer modtagelse.
 - **FR-020**: Kunden MUST først få SMS, når alle varer på kundesedlen er afgjort, dvs. modtaget eller ikke tilgængelige/udløbet.
-- **FR-021**: Er mindst én vare modtaget, MUST systemet spørge "Vil du sende automatisk SMS til kunden?". Ved "ja" sendes standardbeskeden om, at de modtagne varer kan hentes i butikken. Ved "nej" vises SMS-udkastet redigerbart og sendes først, når medarbejderen bekræfter.
+- **FR-021**: Er mindst én vare modtaget, MUST medarbejderen spørges, om standardbeskeden skal sendes automatisk. Ved ja sendes standardbeskeden om, at de modtagne varer kan hentes i butikken. Ved nej vises SMS-udkastet redigerbart og sendes først, når medarbejderen bekræfter.
 - **FR-022**: Er nogle varer ikke tilgængelige, MUST der lige efter afhentnings-SMS'en sendes en SMS til kunden om, hvilke varer der ikke er tilgængelige.
 - **FR-023**: Er ingen varer på kundesedlen tilgængelige, MUST kunden automatisk få én SMS om, at varerne desværre ikke kan skaffes, og ingen afhentnings-SMS.
 - **FR-024**: Afhentnings-SMS'en MUST nævne den butik, hvor bestillingen kan hentes, og de varer der kan hentes.
@@ -198,6 +474,31 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 - **FR-030d**: Der MUST aldrig sendes SMS, oprettes notifikationer eller køres udløb for historiske rækker.
 - **FR-031**: Importerede historiske forespørgsler MUST indgå i ledelsens nøgletal på lige fod med nye forespørgsler.
 
+### Sporbarhed: krav → user stories
+
+| Krav | User stories |
+|------|--------------|
+| FR-001 | US1 |
+| FR-002 | US12 |
+| FR-003 | US1, US12 |
+| FR-004 | US2, US4 |
+| FR-005, FR-006, FR-007, FR-010a, FR-012 | US2 |
+| FR-008, FR-009, FR-010, FR-010b, FR-010c | US3 |
+| FR-011 | US2, US3, US4 |
+| FR-013, FR-014 | US5 |
+| FR-015, FR-016 | US6 |
+| FR-017, FR-018 | US7 |
+| FR-019 | US8 |
+| FR-020 | US9, US10 |
+| FR-021, FR-024 | US9 |
+| FR-022, FR-023 | US10 |
+| FR-025 | US11 |
+| FR-026, FR-028 | US13 |
+| FR-027 | US14 |
+| FR-029 | US2, US5, US9 |
+| FR-030 – FR-030d, FR-031 | US15 |
+| FR-032 | US16 |
+
 ### Key Entities
 
 - **Butik**: En af de syv butikker. Har et butik-login. Kan være oprettende (modtager) eller afsender.
@@ -215,7 +516,7 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 ### Measurable Outcomes
 
 - **SC-001**: En medarbejder kan oprette en kundeseddel med én vare på under 1 minut.
-- **SC-002**: En medarbejder i en anden butik kan besvare en vare med ét klik (ja/nej) plus en valgfri kommentar.
+- **SC-002**: En medarbejder i en anden butik kan besvare en vare med ét valg (ja/nej), hvor en kommentar er valgfri.
 - **SC-003**: En ny forespørgsel er synlig hos alle andre butikker inden for 1 minut efter oprettelse.
 - **SC-004**: Når én butik har svaret ja til en vare, er varen markeret som løst hos alle andre butikker inden for 1 minut.
 - **SC-005**: 100 % af varer uden ja-svar efter 5 dage markeres som udløbet, og kunden får besked efter SMS-reglerne.
@@ -239,3 +540,4 @@ En leder logger på med sit personlige login og ser en oversigt med nøgletal fo
 - Butikker og ledelseslogins oprettes ved opstart og hentes ikke fra Google Sheets. Google Sheets bruges kun til historiske forespørgsler.
 - Kundesedler og varer kan ikke annulleres i denne version. Fortryder kunden, får forespørgslen lov at løbe til den er afgjort eller udløbet, og butikkerne kan bruge kommentarfeltet.
 - "Forsendelse" i nøgletal = en forespørgsel, som en butik har svaret ja til.
+- Estimaterne i story points er relative og foreløbige. De justeres i planlægningen.

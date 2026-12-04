@@ -32,5 +32,9 @@
 ## Notes
 
 - Afklaret 2026-12-04: svar gives pr. vare; kunden får SMS når alle varer er afgjort (afhentning, afhentning + ikke-tilgængelige varer, eller én afslags-SMS).
-- Alle punkter består. Spec'en er klar til `/speckit-clarify` eller `/speckit-plan`.
+- Opdateret 2026-12-04 efter constitution v1.1.0 (afsnit 5): 16 user stories med Card-sætning,
+  estimat i story points og Given/When/Then. US1 og US3 fra før er delt op, og der er tilføjet
+  stories for login, ledelseslogin, historisk import og anonymisering. Alle FR'er er sporet til
+  mindst én story.
+- Alle punkter består. Spec'en er klar til `/speckit-clarify` med fokus på INVEST og CCC.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
