@@ -11,7 +11,7 @@ kundeseddel sendes automatisk som forespørgsel til de 6 andre butikker, som sva
 Det første ja vinder, 6 nej giver "ikke tilgængelig", og varer uden ja udløber efter 5 dage. Den
 oprettende butik markerer varer som modtaget, og kunden får en dansk SMS via en selvbygget
 sms-simulator. Ledelsen ser nøgletal for kæden og pr. butik, også for historiske data, der importeres
-fra CSV-eksporter af Google Sheets ved første opstart. Kundens persondata anonymiseres 30 dage efter
+fra en Excel-eksport af Google Sheets ved første opstart. Kundens persondata anonymiseres 30 dage efter
 afslutning.
 
 **Teknisk tilgang**: 3-lags arkitektur (ren HTML/CSS/JS → Node.js/Express REST API → MySQL), kørt
@@ -28,12 +28,12 @@ HTML5/CSS3/ES2020-moduler i browseren.
 
 **Primary Dependencies**:
 - Backend: `express`, `mysql2`, `express-session`, `swagger-ui-express`, `express-openapi-validator`,
-  `yaml`, `node-cron`, `csv-parse`
+  `yaml`, `node-cron`, `exceljs`
 - Frontend-server: `express`, `http-proxy-middleware`
 - sms-simulator: `express`
 
 **Storage**: MySQL 8.0 (source of truth) i et Docker-volume. Skema i `db/schema.sql`. Historiske data
-fra `db/import/*.csv`.
+fra `db/import/Vareudveksling.xlsx`.
 
 **Testing**: Jest + Supertest. Unit-tests af business-laget og integrationstests mod MySQL i Docker
 (`db-test`) med forudindlæste SQL-seeds pr. user story.
@@ -64,7 +64,7 @@ brugertekst og alle SMS'er er på dansk.
 | 2.1 | Spec Kit-rækkefølge | ✅ | Constitution → spec → clarify → **plan** → tasks |
 | 2.2 | Bagudrettet opdatering | ✅ | spec.md er opdateret med simuleret login (US1, US12, FR-001 til FR-003) |
 | 3.1 | 3-lags, afhængigheder nedad | ✅ | frontend → `/api` → presentation → business → persistence → MySQL (R2, R3) |
-| 3.2 | MySQL er source of truth, seeding fra Google Sheets ved første opstart | ✅ | CSV-eksport fra Sheets, importeres én gang (R8) |
+| 3.2 | MySQL er source of truth, seeding fra Google Sheets ved første opstart | ✅ | Excel-eksport fra Sheets, importeres én gang (R8) |
 | 3.3 | REST/JSON + Swagger koblet på backend og i overensstemmelse med koden | ✅ | Contract-first `openapi.yaml`, `/api/docs`, validator (R6) |
 | 3.4 | Alt i Docker, `docker compose up`, `.env` ikke committet | ✅ | 4 services + `db-test`-profil, `.env.example` (R14) |
 | 3.5 | SMS via HTTP/JSON til egen sms-simulator, adresse og nøgle i `.env` | ✅ | [contracts/sms-simulator.md](./contracts/sms-simulator.md) (R10) |
@@ -102,7 +102,7 @@ docker-compose.yml          # db, backend, frontend, sms-simulator (+ db-test un
 
 db/                         # DATALAG
 ├── schema.sql              # tabeller + seed af de 7 butikker (køres af MySQL ved første opstart)
-├── import/                 # KBH.csv, LY.csv, Hill.csv, RO.csv, VE.csv, AAL.csv, AAR.csv
+├── import/                 # Vareudveksling.xlsx (de 7 butiksfaner fra Google Sheets)
 └── seeds/test/             # forudindlæste testdata pr. user story (us02_…sql, us05_…sql, …)
 
 backend/                    # LOGIKLAG (REST API)
@@ -112,14 +112,18 @@ backend/                    # LOGIKLAG (REST API)
 ├── src/
 │   ├── app.js              # Express-opsætning: session, validator, swagger, routes
 │   ├── server.js           # start: import → jobs → listen
-│   ├── presentation/       # HTTP: routes, controllers, middleware (kraeverButik, kraeverLedelse)
-│   ├── business/           # services: kundeseddel, svar, status, sms, udloeb, anonymisering,
-│   │                       #   noegletal, import, validering, smsTekster
-│   ├── persistence/        # repositories (rå SQL via mysql2), db.js (pool), smsGateway.js
+│   ├── presentation/       # HTTP: routes.js (samlet router), controllers, middleware/adgang.js
+│   │                       #   (kraeverLogin, kraeverButik, kraeverLedelse)
+│   ├── business/           # services: auth, kundeseddel, forespoergsel, svar, status, notifikation,
+│   │                       #   sms, udloeb, anonymisering, noegletal, import + varelinjeValidering,
+│   │                       #   importRegler, smsTekster, fejl.js (fejlklasser)
+│   ├── persistence/        # repositories (rå SQL via mysql2, inkl. noegletalRepository), db.js
+│   │                       #   (pool + transaktioner), smsGateway.js
 │   └── jobs/               # node-cron-planlægning (kalder business-services)
 └── tests/
     ├── unit/               # business-laget med falske repositories
-    └── integration/        # Supertest + MySQL (db-test) + seeds pr. story
+    ├── integration/        # Supertest + MySQL (db-test) + seeds pr. story
+    └── hjaelpere/          # testDb.js (nulstil + seed), logPaa.js (agent med session)
 
 frontend/                   # PRÆSENTATIONSLAG
 ├── Dockerfile
@@ -156,7 +160,7 @@ URL'en `/api`.
 | Story | Frontend | Backend (business) | API | Testdata |
 |---|---|---|---|---|
 | US1 Log på som butik | login.html | authService | `/auth/*` | – |
-| US2 Opret kundeseddel | butik.html | kundeseddelService, validering | `POST /kundesedler` | us02 |
+| US2 Opret kundeseddel | butik.html | kundeseddelService, validering | `POST /kundesedler` | – (kun butikker fra schema.sql) |
 | US3 Kategori-felter | kategoriFelter.js | validering | (samme) | – |
 | US4 Flere varer | butik.html | kundeseddelService | (samme) | – |
 | US5 Besvar | butik.html | svarService (første ja vinder, R5) | `POST /varelinjer/{id}/svar` | us05 |
@@ -169,7 +173,7 @@ URL'en `/api`.
 | US12 Log på som ledelse | login.html | authService | `/auth/login` | – |
 | US13 Nøgletal kæde | ledelse.html | noegletalService | `GET /noegletal` | us13 |
 | US14 Nøgletal butik | ledelse.html | noegletalService | `GET /noegletal?butik=` | us13 |
-| US15 Historisk import | – | importService | – | `db/import/` testudtræk |
+| US15 Historisk import | – | importService, importRegler | – | Lille regneark, som testen bygger med rækker fra `Vareudveksling.xlsx` |
 | US16 Anonymisering | – | anonymiseringService + jobs | – | us16 |
 
 ## Ansvarsfordeling
@@ -178,12 +182,19 @@ Opdateres løbende ud fra, hvem der pusher og prompter. "udfyldes" betyder, at d
 
 **Gruppen**: Astrid (asfa0002), Nina (nijo0006), stro0001, Freja (frtr0002)
 
+### Spec Kit-trin
+
+| Trin | Ansvarlig |
+|---|---|
+| Plan | Astrid |
+| Tasks + analyze | Nina |
+
 ### Domæner
 
 | Domæne | Omfatter | Ansvarlig |
 |---|---|---|
 | Docker | `docker-compose.yml`, Dockerfiles, `.env.example` | udfyldes |
-| Database og import | `db/schema.sql`, `db/import/`, importService, seeds | udfyldes |
+| Database og import | `db/schema.sql`, `db/import/`, importService, seeds | stro0001 (regnearket i `db/import/`) |
 | Backend | presentation/business/persistence, jobs | udfyldes |
 | Swagger/OpenAPI | `backend/openapi.yaml`, `/api/docs`, validator | udfyldes |
 | Frontend | `frontend/` (HTML, CSS, JS) | udfyldes |

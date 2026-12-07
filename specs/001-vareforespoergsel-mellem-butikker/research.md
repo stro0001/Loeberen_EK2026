@@ -88,21 +88,30 @@ med *(gruppen)*, og valg, som gruppen overlod til planen, er markeret med *(plan
 - **Alternativer**: JWT (se ovenfor), `express-mysql-session` (overlever genstart, men er en afhængighed
   mere).
 
-## R8. Første import fra Google Sheets via CSV *(gruppen)*
+## R8. Første import fra Google Sheets via Excel-eksport *(gruppen, ændret 2026-12-07)*
 
-- **Beslutning**: De 7 butiksfaner eksporteres manuelt som CSV og lægges i `db/import/`
-  (`KBH.csv`, `LY.csv`, `Hill.csv`, `RO.csv`, `VE.csv`, `AAL.csv`, `AAR.csv`). Når backend starter,
-  kører `business/importService.js`: findes der ingen række i `import_koersel`, læses filerne med
-  `csv-parse`, kategori og status udledes (FR-030b/c), og alt indsættes i én transaktion med
-  `historisk = 1`. Til sidst skrives en række i `import_koersel`, så importen aldrig kører igen.
+- **Beslutning**: Google Sheet'et eksporteres én gang som Excel-fil og ligger i
+  `db/import/Vareudveksling.xlsx` med de 7 butiksfaner (`KBH`, `LY`, `RO`, `Hill`, `VE`, `AAL`, `AAR`).
+  Når backend starter, kører `business/importService.js`: findes der ingen række i `import_koersel`,
+  læses fanerne med `exceljs`, kategori og status udledes (FR-030b/c), og alt indsættes i én
+  transaktion med `historisk = 1`. Til sidst skrives en række i `import_koersel`, så importen aldrig
+  kører igen.
+- **Hvorfor Excel og ikke 7 CSV-filer** *(gruppen)*: Én fil i stedet for 7 manuelle eksporter.
+  Fanenavnene følger med og giver den oprettende butik, og datoer kan læses som datoer.
+- **Fanerne er ikke ens** (set i filen 2026-12-07): kolonnerne står i forskellig rækkefølge og hedder
+  noget forskelligt (fx "Size", "Size (altid US)", "SKO = US", "Størrelse (US)"), overskriften står ikke
+  altid i første række, datoer er både Excel-datoer og tekst (`1/10-2026`), og butikskolonnerne står i
+  forskellig rækkefølge (`AAR`, `Aar`, `HI`, `HIL`, `Hill`, `ROS`, `Ro` …). Importen finder derfor
+  overskriftsrækken og kolonnerne pr. fane ud fra navnet og læser "første ja fra venstre" i fanens egen
+  kolonnerækkefølge. Rækker uden både varenavn, stylenr. og initialer er tomme og springes over.
 - **Begrundelse**: Ingen Google-nøgler i `.env`, og importen kan gentages ved at slette Docker-volumet.
   Udledningsreglerne er forretningslogik og hører derfor til i business-laget (ikke i SQL-scripts).
   Markøren i en tabel er mere robust end "er tabellerne tomme?", fordi testdata eller nye kundesedler
   ellers kan forhindre importen.
-- **Persondata i CSV-filerne**: Inden filerne committes, MUST kolonner med kundens navn og telefonnummer
+- **Persondata i regnearket**: Inden filen committes, MUST kolonner med kundens navn og telefonnummer
   fjernes eller tømmes (FR-030a tillader, at de mangler). Repoet må ikke indeholde rigtige kunders
   persondata.
-- **Alternativer**: Google Sheets API (kræver servicekonto og nøgle), SQL-dump (udledningen skulle så
+- **Alternativer**: 7 CSV-filer (den oprindelige plan, flere manuelle trin), Google Sheets API (kræver servicekonto og nøgle), SQL-dump (udledningen skulle så
   laves i hånden).
 
 ## R9. Tidsstyrede job: node-cron i backend *(planen)*
@@ -186,5 +195,5 @@ med *(gruppen)*, og valg, som gruppen overlod til planen, er markeret med *(plan
   `frontend` (8080) og `sms-simulator` (4000), plus `db-test` under profilen `test`. Backend venter på
   `db` via et `healthcheck` (`depends_on: condition: service_healthy`). Alle hemmeligheder ligger i
   `.env`. Repoet har kun `.env.example`, og `.env` står i `.gitignore`.
-- **Variabler**: `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `DB_HOST`,
+- **Variabler**: `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `DB_HOST`, `TEST_DB_HOST` (= `db-test`, bruges kun af integrationstests),
   `SESSION_SECRET`, `SMS_API_URL`, `SMS_API_KEY`, `JOB_CRON`, `TZ=Europe/Copenhagen`.
