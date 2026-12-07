@@ -1,0 +1,13 @@
+{
+  "name": "loeberen-sms-simulator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ekstern tjeneste: simuleret SMS-udbyder med telefon-indbakke",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

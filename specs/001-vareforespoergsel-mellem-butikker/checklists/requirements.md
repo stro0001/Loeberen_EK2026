@@ -36,5 +36,7 @@
   estimat i story points og Given/When/Then. US1 og US3 fra før er delt op, og der er tilføjet
   stories for login, ledelseslogin, historisk import og anonymisering. Alle FR'er er sporet til
   mindst én story.
+- Opdateret 2026-12-07 efter analyze: US15 (historisk import) og FR-030 til FR-031 er udgået, og en vare
+  med ja forsvinder hos de andre butikker (FR-014, FR-016). Nu 15 aktive user stories.
 - Alle punkter består. Spec'en er klar til `/speckit-clarify` med fokus på INVEST og CCC.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`

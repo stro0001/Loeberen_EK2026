@@ -1,0 +1,595 @@
+openapi: 3.0.3
+info:
+  title: Løberen Forespørgselssystem API
+  version: 0.1.0
+  description: |
+    REST API for vareforespørgsler mellem Løberens 7 butikker (contract-first, research R6).
+    Filen kopieres til `backend/openapi.yaml`, serveres på `/api/docs` med swagger-ui-express og
+    bruges af express-openapi-validator til at validere requests og responses.
+
+    Login er simuleret (US1, US12): vælg en rolle, og skriv et vilkårligt navn og password.
+    Sessionen ligger i en httpOnly-cookie (`connect.sid`).
+servers:
+  - url: http://localhost:3000/api
+    description: Backend direkte
+  - url: http://localhost:8080/api
+    description: Via frontend-proxy
+
+tags:
+  - name: Auth
+  - name: Butikker
+  - name: Kundesedler
+  - name: Forespørgsler
+  - name: Varelinjer
+  - name: SMS
+  - name: Notifikationer
+  - name: Nøgletal
+  - name: System
+
+security:
+  - session: []
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Sundhedstjek (bruges af Docker)
+      security: []
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Simuleret login (US1, US12, FR-001)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Logget på. Sætter session-cookie.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/Valideringsfejl' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log ud
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '204': { description: Logget ud }
+
+  /auth/mig:
+    get:
+      tags: [Auth]
+      summary: Hvem er logget på?
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Aktuel session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/IkkeLoggetPaa' }
+
+  /butikker:
+    get:
+      tags: [Butikker]
+      summary: De 7 butikker (bruges også af login-siden)
+      security: []
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Liste over butikker
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Butik' }
+
+  /kundesedler:
+    post:
+      tags: [Kundesedler]
+      summary: Opret kundeseddel og send forespørgsel til de andre butikker (US2, US3, US4)
+      description: Kræver butiksrolle. Den oprettende butik tages fra sessionen.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KundeseddelOpret' }
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '201':
+          description: Oprettet
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kundeseddel' }
+        '400': { $ref: '#/components/responses/Valideringsfejl' }
+        '401': { $ref: '#/components/responses/IkkeLoggetPaa' }
+        '403': { $ref: '#/components/responses/IngenAdgang' }
+    get:
+      tags: [Kundesedler]
+      summary: Min butiks egne kundesedler med status pr. vare (US7)
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [aaben, afsluttet] }
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Kundeseddel' }
+        '401': { $ref: '#/components/responses/IkkeLoggetPaa' }
+        '403': { $ref: '#/components/responses/IngenAdgang' }
+
+  /kundesedler/{id}:
+    get:
+      tags: [Kundesedler]
+      summary: Én kundeseddel (egen butik)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Kundeseddel
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kundeseddel' }
+        '403': { $ref: '#/components/responses/IngenAdgang' }
+        '404': { $ref: '#/components/responses/IkkeFundet' }
+
+  /kundesedler/{id}/sms-udkast:
+    get:
+      tags: [SMS]
+      summary: Standardtekst til afhentnings-SMS (US9, FR-021)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Udkast
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tekst, til]
+                properties:
+                  til: { type: string }
+                  tekst: { type: string }
+        '409': { $ref: '#/components/responses/Konflikt' }
+
+  /kundesedler/{id}/sms:
+    post:
+      tags: [SMS]
+      summary: Send afhentnings-SMS (standard eller redigeret) (US9, US10)
+      description: |
+        Kun når alle varer er afgjort, og mindst én er modtaget. Uden `tekst` sendes standardteksten.
+        Er nogle varer ikke tilgængelige, sendes ikke_tilgaengelig-SMS'en automatisk lige efter (FR-022).
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tekst: { type: string, maxLength: 640 }
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '201':
+          description: De SMS'er, der blev forsøgt sendt
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SmsBesked' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+        '502':
+          description: sms-simulatoren svarede ikke. SMS'en er gemt med fejl og kan sendes igen.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fejl' }
+
+  /sms/{id}/gensend:
+    post:
+      tags: [SMS]
+      summary: Prøv at sende en fejlet SMS igen (edge case)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Sendt
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SmsBesked' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+        '502':
+          description: Fejlede igen
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fejl' }
+
+  /forespoergsler:
+    get:
+      tags: [Forespørgsler]
+      summary: Åbne forespørgsler fra de andre butikker til min butik (US5, US6)
+      description: >-
+        Returnerer kun varer med status aaben. En vare, som en butik har svaret ja til, er ikke med,
+        og en kundeseddel uden åbne varer er slet ikke med (FR-014, FR-016).
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Liste (uden kundens navn og telefon)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Forespoergsel' }
+        '403': { $ref: '#/components/responses/IngenAdgang' }
+
+  /varelinjer/{id}/svar:
+    post:
+      tags: [Varelinjer]
+      summary: Svar ja/nej på en vare (US5, FR-013, FR-014)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [svar]
+              properties:
+                svar: { type: string, enum: [ja, nej] }
+                kommentar: { type: string, maxLength: 500 }
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '201':
+          description: Svar registreret. Returnerer den opdaterede varelinje.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Varelinje' }
+        '403': { $ref: '#/components/responses/IngenAdgang' }
+        '404': { $ref: '#/components/responses/IkkeFundet' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+
+  /varelinjer/{id}/modtaget:
+    post:
+      tags: [Varelinjer]
+      summary: Markér en vare som modtaget (US8, FR-019)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Opdateret varelinje
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Varelinje' }
+        '403': { $ref: '#/components/responses/IngenAdgang' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+
+  /notifikationer:
+    get:
+      tags: [Notifikationer]
+      summary: Min butiks notifikationer (FR-012, FR-017). Polles hvert 20. sekund.
+      parameters:
+        - in: query
+          name: ulaest
+          schema: { type: boolean }
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Liste
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Notifikation' }
+
+  /notifikationer/{id}/laest:
+    post:
+      tags: [Notifikationer]
+      summary: Markér som læst
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '204': { description: OK }
+        '404': { $ref: '#/components/responses/IkkeFundet' }
+
+  /noegletal:
+    get:
+      tags: [Nøgletal]
+      summary: Nøgletal for kæden eller én butik (US13, US14, FR-026 til FR-028)
+      description: Kræver ledelsesrolle.
+      parameters:
+        - in: query
+          name: fra
+          schema: { type: string, format: date }
+        - in: query
+          name: til
+          schema: { type: string, format: date }
+        - in: query
+          name: butik
+          description: butik.kode, fx VE. Udeladt = hele kæden.
+          schema: { type: string }
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Nøgletal
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Noegletal' }
+        '401': { $ref: '#/components/responses/IkkeLoggetPaa' }
+        '403': { $ref: '#/components/responses/IngenAdgang' }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: connect.sid
+
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    Fejl:
+      description: Anden fejl, fx 401 (ikke logget på), 403 (ingen adgang) eller 500
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Fejl' }
+    Valideringsfejl:
+      description: Manglende eller ugyldige felter (FR-011)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Fejl' }
+    IkkeLoggetPaa:
+      description: Ikke logget på
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Fejl' }
+    IngenAdgang:
+      description: Forkert rolle eller anden butiks data (FR-003)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Fejl' }
+    IkkeFundet:
+      description: Findes ikke
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Fejl' }
+    Konflikt:
+      description: Ulovlig statusovergang, fx at varen allerede er løst eller udløbet
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Fejl' }
+
+  schemas:
+    Fejl:
+      type: object
+      required: [fejl]
+      properties:
+        fejl: { type: string, example: Varen sendes allerede af en anden butik }
+        felter:
+          type: array
+          description: Felter, der mangler eller er ugyldige
+          items:
+            type: object
+            properties:
+              felt: { type: string, example: 'varelinjer[0].varenummer' }
+              besked: { type: string, example: Varenummer skal udfyldes }
+
+    LoginRequest:
+      type: object
+      required: [rolle, navn, password]
+      properties:
+        rolle:
+          type: string
+          description: butik.kode (KBH, LY, HILL, RO, VE, AAL, AAR) eller LEDELSE
+          example: RO
+        navn: { type: string, minLength: 1, maxLength: 50 }
+        password: { type: string, minLength: 1, description: Tjekkes og gemmes ikke (simulation) }
+
+    Session:
+      type: object
+      required: [rolle, navn]
+      properties:
+        rolle: { type: string, enum: [butik, ledelse] }
+        navn: { type: string }
+        butik:
+          $ref: '#/components/schemas/ValgfriButik'
+
+    Butik:
+      type: object
+      required: [id, kode, navn]
+      properties:
+        id: { type: integer }
+        kode: { type: string, example: RO }
+        navn: { type: string, example: Roskilde }
+
+    ValgfriButik:
+      type: object
+      nullable: true
+      description: En butik eller null (fx ingen afsender endnu, eller ledelsen)
+      required: [id, kode, navn]
+      properties:
+        id: { type: integer }
+        kode: { type: string, example: RO }
+        navn: { type: string, example: Roskilde }
+
+    Kategori:
+      type: string
+      enum: [loebesko, loebetoej, tilbehoer]
+
+    VarelinjeStatus:
+      type: string
+      enum: [aaben, afventer_modtagelse, modtaget, ikke_tilgaengelig, udloebet]
+
+    VarelinjeOpret:
+      type: object
+      required: [kategori, varenummer, varenavn]
+      description: Kategori-afhængige regler valideres i business-laget (US3, FR-008 til FR-010c)
+      properties:
+        kategori: { $ref: '#/components/schemas/Kategori' }
+        varenummer: { type: string, minLength: 1, maxLength: 50 }
+        varenavn: { type: string, minLength: 1, maxLength: 150 }
+        antal: { type: integer, minimum: 1, default: 1 }
+        bemaerkning: { type: string, maxLength: 500 }
+        stoerrelse: { type: string, description: 'Løbetøj: XS-XL. Løbesko: "US 4"-"US 15" i halve numre' }
+        koen: { type: string, enum: [herre, dame, unisex] }
+        farve: { type: string, maxLength: 50 }
+        note: { type: string, maxLength: 255, description: Kun tilbehør }
+
+    KundeseddelOpret:
+      type: object
+      required: [initialer, kundeNavn, kundeTelefon, varelinjer]
+      properties:
+        initialer: { type: string, minLength: 1, maxLength: 10 }
+        kundeNavn: { type: string, minLength: 1, maxLength: 100 }
+        kundeTelefon: { type: string, pattern: '^(\+45)?\d{8}$' }
+        varelinjer:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/VarelinjeOpret' }
+
+    Svar:
+      type: object
+      properties:
+        butik: { $ref: '#/components/schemas/Butik' }
+        svar: { type: string, enum: [ja, nej] }
+        kommentar: { type: string, nullable: true }
+        tidspunkt: { type: string, format: date-time }
+
+    Varelinje:
+      allOf:
+        - $ref: '#/components/schemas/VarelinjeOpret'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { type: integer }
+            status: { $ref: '#/components/schemas/VarelinjeStatus' }
+            afsenderButik:
+              $ref: '#/components/schemas/ValgfriButik'
+            svar:
+              type: array
+              items: { $ref: '#/components/schemas/Svar' }
+
+    Kundeseddel:
+      type: object
+      properties:
+        id: { type: integer }
+        oprettendeButik: { $ref: '#/components/schemas/Butik' }
+        initialer: { type: string }
+        kundeNavn: { type: string, nullable: true }
+        kundeTelefon: { type: string, nullable: true }
+        oprettet: { type: string, format: date-time }
+        frist: { type: string, format: date-time }
+        afsluttet: { type: string, format: date-time, nullable: true }
+        klarTilSms: { type: boolean, description: 'Alle varer afgjort, og afhentnings-SMS mangler' }
+        varelinjer:
+          type: array
+          items: { $ref: '#/components/schemas/Varelinje' }
+        sms:
+          type: array
+          items: { $ref: '#/components/schemas/SmsBesked' }
+
+    Forespoergsel:
+      type: object
+      description: En anden butiks kundeseddel set fra min butik. Uden kundens persondata.
+      properties:
+        kundeseddelId: { type: integer }
+        oprettendeButik: { $ref: '#/components/schemas/Butik' }
+        initialer: { type: string }
+        oprettet: { type: string, format: date-time }
+        frist: { type: string, format: date-time }
+        varelinjer:
+          type: array
+          description: Kun varer med status aaben
+          items: { $ref: '#/components/schemas/Varelinje' }
+
+    Notifikation:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [ny_forespoergsel, status_aendret] }
+        kundeseddelId: { type: integer }
+        varelinjeId: { type: integer, nullable: true }
+        tekst: { type: string }
+        laest: { type: boolean }
+        oprettet: { type: string, format: date-time }
+
+    SmsBesked:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [afhentning, ikke_tilgaengelig, afslag] }
+        tekst: { type: string }
+        oprettet: { type: string, format: date-time }
+        sendt: { type: string, format: date-time, nullable: true }
+        fejl: { type: string, nullable: true }
+
+    ButikAntal:
+      type: object
+      properties:
+        butik: { $ref: '#/components/schemas/Butik' }
+        antal: { type: integer }
+
+    Noegletal:
+      type: object
+      description: FR-026. "Forsendelse" = en vare med et ja-svar.
+      properties:
+        periode:
+          type: object
+          properties:
+            fra: { type: string, format: date, nullable: true }
+            til: { type: string, format: date, nullable: true }
+        butik:
+          $ref: '#/components/schemas/ValgfriButik'
+        antalForespoergsler: { type: integer }
+        antalForsendelser: { type: integer }
+        senderMest:
+          type: array
+          description: Alle 7 butikker sorteret efter antal sendte varer
+          items: { $ref: '#/components/schemas/ButikAntal' }
+        modtagerMest:
+          type: array
+          description: Alle 7 butikker sorteret efter antal modtagne varer
+          items: { $ref: '#/components/schemas/ButikAntal' }
+        mestEfterspurgte:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              varenummer: { type: string, nullable: true }
+              varenavn: { type: string }
+              kategori: { $ref: '#/components/schemas/Kategori' }
+              antal: { type: integer }
+        statusFordeling:
+          type: object
+          additionalProperties: { type: integer }
+          example: { aaben: 4, afventer_modtagelse: 2, modtaget: 120, ikke_tilgaengelig: 30, udloebet: 5 }
+        gnsTimerTilJa:
+          type: number
+          nullable: true
+          description: Gennemsnitlig tid fra oprettelse til første ja-svar, i timer

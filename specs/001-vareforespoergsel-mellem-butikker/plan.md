@@ -10,16 +10,18 @@ En webplatform, hvor Løberens 7 butikker opretter kundesedler for varer, de ikk
 kundeseddel sendes automatisk som forespørgsel til de 6 andre butikker, som svarer ja/nej pr. vare.
 Det første ja vinder, 6 nej giver "ikke tilgængelig", og varer uden ja udløber efter 5 dage. Den
 oprettende butik markerer varer som modtaget, og kunden får en dansk SMS via en selvbygget
-sms-simulator. Ledelsen ser nøgletal for kæden og pr. butik, også for historiske data, der importeres
-fra en Excel-eksport af Google Sheets ved første opstart. Kundens persondata anonymiseres 30 dage efter
+sms-simulator. Ledelsen ser nøgletal for kæden og pr. butik. Systemet starter tomt: Løberens nuværende
+Google Sheet bruges kun som forlæg og importeres ikke. Kundens persondata anonymiseres 30 dage efter
 afslutning.
 
 **Teknisk tilgang**: 3-lags arkitektur (ren HTML/CSS/JS → Node.js/Express REST API → MySQL), kørt
 med `docker compose up`. API'et er contract-first med OpenAPI og Swagger UI. Login er simuleret med
 server-side sessions, og døgnjobs kører med node-cron. Begrundelser står i [research.md](./research.md).
 
-**Ændring i spec'en** (constitution 2.2): Login er ændret til et simuleret login uden faste brugere
-(US1, US12, FR-001 til FR-003, afklaring 2026-12-07).
+**Ændringer i spec'en** (constitution 2.2):
+- Login er ændret til et simuleret login uden faste brugere (US1, US12, FR-001 til FR-003, afklaring 2026-12-07).
+- Efter analyze 2026-12-07: en vare med ja forsvinder hos de andre butikker (FR-014, FR-016), og
+  importen af historiske data er udgået (US15, FR-030 til FR-031). Constitution er opdateret til 2.0.0.
 
 ## Technical Context
 
@@ -28,12 +30,12 @@ HTML5/CSS3/ES2020-moduler i browseren.
 
 **Primary Dependencies**:
 - Backend: `express`, `mysql2`, `express-session`, `swagger-ui-express`, `express-openapi-validator`,
-  `yaml`, `node-cron`, `exceljs`
+  `yaml`, `node-cron`
 - Frontend-server: `express`, `http-proxy-middleware`
 - sms-simulator: `express`
 
-**Storage**: MySQL 8.0 (source of truth) i et Docker-volume. Skema i `db/schema.sql`. Historiske data
-fra `db/import/Vareudveksling.xlsx`.
+**Storage**: MySQL 8.0 (source of truth) i et Docker-volume. Skema i `db/schema.sql`. Databasen starter
+tom bortset fra de 7 butikker.
 
 **Testing**: Jest + Supertest. Unit-tests af business-laget og integrationstests mod MySQL i Docker
 (`db-test`) med forudindlæste SQL-seeds pr. user story.
@@ -48,11 +50,11 @@ polling hvert 20. sekund). Nøgletal vises på under 30 sekunder efter login (SC
 2 sekunder pr. forespørgsel.
 
 **Constraints**: Alt kører med `docker compose up` (3.4). Hemmeligheder kun i `.env` (3.4).
-Afhængigheder kun nedad (3.1). Der må ikke ligge rigtige kunders persondata i repoet (R8). Al
+Afhængigheder kun nedad (3.1). Der må ikke ligge rigtige kunders persondata i repoet. Al
 brugertekst og alle SMS'er er på dansk.
 
-**Scale/Scope**: 7 butikker med få samtidige brugere pr. butik. Historik på nogle tusinde rækker. Cirka
-3 sider i frontend, ~15 endpoints og 16 user stories.
+**Scale/Scope**: 7 butikker med få samtidige brugere pr. butik. Cirka
+3 sider i frontend, ~15 endpoints og 15 user stories (US15 er udgået).
 
 ## Constitution Check
 
@@ -64,7 +66,7 @@ brugertekst og alle SMS'er er på dansk.
 | 2.1 | Spec Kit-rækkefølge | ✅ | Constitution → spec → clarify → **plan** → tasks |
 | 2.2 | Bagudrettet opdatering | ✅ | spec.md er opdateret med simuleret login (US1, US12, FR-001 til FR-003) |
 | 3.1 | 3-lags, afhængigheder nedad | ✅ | frontend → `/api` → presentation → business → persistence → MySQL (R2, R3) |
-| 3.2 | MySQL er source of truth, seeding fra Google Sheets ved første opstart | ✅ | Excel-eksport fra Sheets, importeres én gang (R8) |
+| 3.2 | MySQL er source of truth, systemet starter tomt, Google Sheet kun som forlæg | ✅ | Kun de 7 butikker seedes i `schema.sql`. Arket ligger i `Metoder/` (constitution 2.0.0) |
 | 3.3 | REST/JSON + Swagger koblet på backend og i overensstemmelse med koden | ✅ | Contract-first `openapi.yaml`, `/api/docs`, validator (R6) |
 | 3.4 | Alt i Docker, `docker compose up`, `.env` ikke committet | ✅ | 4 services + `db-test`-profil, `.env.example` (R14) |
 | 3.5 | SMS via HTTP/JSON til egen sms-simulator, adresse og nøgle i `.env` | ✅ | [contracts/sms-simulator.md](./contracts/sms-simulator.md) (R10) |
@@ -84,7 +86,7 @@ specs/001-vareforespoergsel-mellem-butikker/
 ├── spec.md              # Krav og user stories (opdateret 2026-12-07)
 ├── plan.md              # Denne fil
 ├── research.md          # Phase 0: tekniske beslutninger og begrundelser
-├── data-model.md        # Phase 1: tabeller, tilstande, import- og anonymiseringsregler
+├── data-model.md        # Phase 1: tabeller, tilstande og anonymiseringsregler
 ├── quickstart.md        # Phase 1: start og afprøvning
 ├── contracts/
 │   ├── openapi.yaml     # Phase 1: REST API (kopieres til backend/openapi.yaml)
@@ -102,7 +104,6 @@ docker-compose.yml          # db, backend, frontend, sms-simulator (+ db-test un
 
 db/                         # DATALAG
 ├── schema.sql              # tabeller + seed af de 7 butikker (køres af MySQL ved første opstart)
-├── import/                 # Vareudveksling.xlsx (de 7 butiksfaner fra Google Sheets)
 └── seeds/test/             # forudindlæste testdata pr. user story (us02_…sql, us05_…sql, …)
 
 backend/                    # LOGIKLAG (REST API)
@@ -111,12 +112,12 @@ backend/                    # LOGIKLAG (REST API)
 ├── openapi.yaml            # kontrakten (contract-first)
 ├── src/
 │   ├── app.js              # Express-opsætning: session, validator, swagger, routes
-│   ├── server.js           # start: import → jobs → listen
+│   ├── server.js           # start: jobs → listen
 │   ├── presentation/       # HTTP: routes.js (samlet router), controllers, middleware/adgang.js
 │   │                       #   (kraeverLogin, kraeverButik, kraeverLedelse)
 │   ├── business/           # services: auth, kundeseddel, forespoergsel, svar, status, notifikation,
-│   │                       #   sms, udloeb, anonymisering, noegletal, import + varelinjeValidering,
-│   │                       #   importRegler, smsTekster, fejl.js (fejlklasser)
+│   │                       #   sms, udloeb, anonymisering, noegletal, butik + varelinjeValidering,
+│   │                       #   smsTekster, visning.js (svar i kontraktens format), fejl.js (fejlklasser)
 │   ├── persistence/        # repositories (rå SQL via mysql2, inkl. noegletalRepository), db.js
 │   │                       #   (pool + transaktioner), smsGateway.js
 │   └── jobs/               # node-cron-planlægning (kalder business-services)
@@ -153,7 +154,7 @@ URL'en `/api`.
 | **M0 Fundament** | Docker Compose, `.env.example`, `db/schema.sql`, backend-skelet med `/api/health` og Swagger, frontend-server med proxy, sms-simulator-skelet, Jest-opsætning | `docker compose up` starter alt, og `/api/docs` viser kontrakten |
 | **M1 P1: Mindste brugbare løsning** | US1, US2, US3, US5 | Quickstart trin 1–5 virker, og testene for de 4 stories er grønne |
 | **M2 P2: Hele flowet** | US4, US6, US7, US8, US9, US10, US11 | Quickstart trin 6–9 virker, og SMS'er ses i indbakken |
-| **M3 P3: Ledelse og data** | US12, US13, US14, US15, US16 | Quickstart trin 10–11 virker, og nøgletallene inkluderer historik |
+| **M3 P3: Ledelse og data** | US12, US13, US14, US16 | Quickstart trin 10–11 virker |
 
 ## User story → lag og filer
 
@@ -164,7 +165,7 @@ URL'en `/api`.
 | US3 Kategori-felter | kategoriFelter.js | validering | (samme) | – |
 | US4 Flere varer | butik.html | kundeseddelService | (samme) | – |
 | US5 Besvar | butik.html | svarService (første ja vinder, R5) | `POST /varelinjer/{id}/svar` | us05 |
-| US6 Afgjort | – | statusService | (svar) | us06 |
+| US6 Afgjort | butik.html | svarService, forespoergselService | (svar) | us06 |
 | US7 Følg status | butik.html, polling | notifikationService | `/notifikationer`, `GET /kundesedler` | us07 |
 | US8 Modtaget | butik.html | statusService | `POST /varelinjer/{id}/modtaget` | us08 |
 | US9 SMS afhentning | butik.html (udkast) | smsService, smsTekster | `/kundesedler/{id}/sms*` | us09 |
@@ -173,8 +174,24 @@ URL'en `/api`.
 | US12 Log på som ledelse | login.html | authService | `/auth/login` | – |
 | US13 Nøgletal kæde | ledelse.html | noegletalService | `GET /noegletal` | us13 |
 | US14 Nøgletal butik | ledelse.html | noegletalService | `GET /noegletal?butik=` | us13 |
-| US15 Historisk import | – | importService, importRegler | – | Lille regneark, som testen bygger med rækker fra `Vareudveksling.xlsx` |
 | US16 Anonymisering | – | anonymiseringService + jobs | – | us16 |
+
+## Ændringer under implementering (2026-12-07)
+
+Opdateret efter constitution 2.2, så plan og kode passer sammen:
+
+- **Kontrakten** (`contracts/openapi.yaml`): YAML-fejl rettet (tekster med komma og `[`), nyt skema
+  `ValgfriButik` til butikker, der kan være `null`, og et fælles `default`-fejlsvar på alle endpoints, så
+  response-validatoren accepterer 401/403/500.
+- **Adgang før validering**: adgangskontrollen (`adgang` i `routes.js`) kører før OpenAPI-validatoren, så
+  en forkert rolle altid giver 401/403 og aldrig 400.
+- **Låsning ved svar**: et svar låser varen (`SELECT … FOR UPDATE`), så to samtidige "sidste nej" eller ja
+  behandles ét ad gangen (udvider research R5).
+- **MySQL 8-login**: `allowPublicKeyRetrieval` i `persistence/db.js`, fordi backend ellers ikke kan logge
+  på en helt ny database. Forbindelsen går kun over Docker-netværket.
+- **Nye filer**: `business/butikService.js` (så controlleren ikke springer business-laget over),
+  `business/visning.js` og røgtesten `tests/unit/m0_fundament.test.js`.
+- **Nøgletal pr. butik og periode**: besluttet under implementering og skrevet ind i spec'en (FR-027, FR-028).
 
 ## Ansvarsfordeling
 
@@ -194,7 +211,7 @@ Opdateres løbende ud fra, hvem der pusher og prompter. "udfyldes" betyder, at d
 | Domæne | Omfatter | Ansvarlig |
 |---|---|---|
 | Docker | `docker-compose.yml`, Dockerfiles, `.env.example` | udfyldes |
-| Database og import | `db/schema.sql`, `db/import/`, importService, seeds | stro0001 (regnearket i `db/import/`) |
+| Database | `db/schema.sql`, seeds | stro0001 |
 | Backend | presentation/business/persistence, jobs | udfyldes |
 | Swagger/OpenAPI | `backend/openapi.yaml`, `/api/docs`, validator | udfyldes |
 | Frontend | `frontend/` (HTML, CSS, JS) | udfyldes |
@@ -219,7 +236,6 @@ Opdateres løbende ud fra, hvem der pusher og prompter. "udfyldes" betyder, at d
 | US12 Log på som ledelse | P3 | 2 | udfyldes |
 | US13 Nøgletal for hele kæden | P3 | 5 | udfyldes |
 | US14 Nøgletal for en enkelt butik | P3 | 2 | udfyldes |
-| US15 Historiske forespørgsler med i systemet | P3 | 5 | udfyldes |
 | US16 Kundens persondata slettes efter brug | P3 | 2 | udfyldes |
 
 ## Complexity Tracking

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log på – Løberen</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- PRÆSENTATIONSLAG: simuleret login (T038, US1, US12, FR-001) -->
+</head>
+<body>
+  <main class="login">
+    <section>
+      <h2>Løberen – vareforespørgsler</h2>
+      <p class="diskret">Vælg din butik (eller Ledelse), og skriv dit navn og et password.</p>
+
+      <div id="fejlboks" class="fejlboks" role="alert" hidden></div>
+
+      <form id="loginForm" novalidate>
+        <div class="felt" data-felt="rolle">
+          <label for="rolle">Butik eller rolle</label>
+          <select id="rolle" name="rolle">
+            <option value="">Vælg …</option>
+          </select>
+        </div>
+        <div class="felt" data-felt="navn">
+          <label for="navn">Navn</label>
+          <input id="navn" name="navn" autocomplete="name" maxlength="50">
+        </div>
+        <div class="felt" data-felt="password">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password">
+        </div>
+        <button type="submit">Log på</button>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>

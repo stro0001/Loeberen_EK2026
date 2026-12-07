@@ -38,9 +38,9 @@ Opstår der undervejs nye krav eller ændrede arkitekturbeslutninger, MUST de ti
 **3.2 Datagrundlag og datastrøm**
 
 - MySQL er primær database og systemets source of truth.
-- **Initial seeding:** ved første opstart hentes butikkens eksisterende baseline-data fra Google
-  Sheets ind i MySQL.
-- Alle efterfølgende oprettelser og opdateringer kommer fra brugernes indtastninger i frontend.
+- **Ingen import:** systemet starter tomt bortset fra de 7 butikker. Løberens nuværende Google Sheet
+  bruges kun som forlæg for felter og arbejdsgang og importeres ikke.
+- Alle oprettelser og opdateringer kommer fra brugernes indtastninger i frontend.
 
 **3.3 API og dokumentation**
 
@@ -108,4 +108,7 @@ Alle funktionelle krav i `spec.md` MUST kunne føres tilbage til mindst én user
 - **Ny regel:** midterste tal op (1.0.0 → 1.1.0).
 - **Kun en præcisering:** sidste tal op (1.0.0 → 1.0.1).
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-04
+**Version**: 2.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-07
+
+**2.0.0 (2026-12-07)**: 3.2 ændret. Initial seeding fra Google Sheets er fjernet, så systemet starter
+tomt, og arket bruges kun som forlæg.

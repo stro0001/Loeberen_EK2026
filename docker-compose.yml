@@ -1,0 +1,80 @@
+# Løberen Forespørgselssystem: alle fire services startes med `docker compose up` (constitution 3.4).
+# Alle variabler kommer fra .env (kopiér .env.example). Se research R14.
+
+services:
+  # DATALAG: MySQL er source of truth (constitution 3.2)
+  db:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_danish_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # LOGIKLAG: REST API (Express)
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DB_HOST: db
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./db/seeds/test:/app/db/seeds/test:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      sms-simulator:
+        condition: service_started
+
+  # PRÆSENTATIONSLAG: statiske sider + proxy /api -> backend
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend
+
+  # EKSTERN TJENESTE: simuleret SMS-udbyder med telefon-indbakke (constitution 3.5)
+  sms-simulator:
+    build: ./sms-simulator
+    environment:
+      SMS_API_KEY: ${SMS_API_KEY}
+      SMS_FEJL_RATE: ${SMS_FEJL_RATE:-0}
+    ports:
+      - "4000:4000"
+
+  # Testdatabase til integrationstests. Startes kun med `docker compose --profile test up -d db-test`.
+  # Intet volume, så den altid starter tom med tabeller og de 7 butikker.
+  db-test:
+    image: mysql:8.0
+    profiles: ["test"]
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_danish_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db-data:

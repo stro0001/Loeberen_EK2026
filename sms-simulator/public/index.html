@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telefon-indbakke (sms-simulator)</title>
+  <!-- EKSTERN TJENESTE: telefon-indbakke i stil med iPhone Beskeder (T022, research R10) -->
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #e9e9ee; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+    .telefon {
+      width: 390px; height: 780px; background: #fff; border-radius: 44px; overflow: hidden;
+      border: 10px solid #1c1c1e; box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+      display: flex; flex-direction: column;
+    }
+    header {
+      padding: 18px 16px 10px; border-bottom: 1px solid #e5e5ea; background: #f9f9f9;
+      display: flex; align-items: center; gap: 8px; min-height: 64px;
+    }
+    header h1 { font-size: 17px; margin: 0; flex: 1; text-align: center; }
+    header button {
+      border: none; background: none; color: #007aff; font-size: 17px; cursor: pointer; padding: 0;
+    }
+    .skjult { visibility: hidden; }
+    main { flex: 1; overflow-y: auto; }
+    .samtaler { list-style: none; margin: 0; padding: 0; }
+    .samtaler li {
+      padding: 12px 16px; border-bottom: 1px solid #e5e5ea; cursor: pointer; display: grid;
+      grid-template-columns: 1fr auto; gap: 2px 8px;
+    }
+    .samtaler li:hover { background: #f2f2f7; }
+    .nummer { font-weight: 600; }
+    .tid { color: #8e8e93; font-size: 13px; }
+    .uddrag {
+      grid-column: 1 / -1; color: #8e8e93; font-size: 14px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tom { color: #8e8e93; text-align: center; margin-top: 40%; padding: 0 24px; }
+    .samtale { padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .tidsstempel { color: #8e8e93; font-size: 11px; text-align: center; margin: 10px 0 2px; }
+    .boble {
+      align-self: flex-start; max-width: 78%; background: #e9e9eb; color: #000;
+      padding: 8px 12px; border-radius: 18px; font-size: 15px; line-height: 1.3; white-space: pre-wrap;
+    }
+    .afsender { font-size: 11px; color: #8e8e93; margin-left: 12px; }
+  </style>
+</head>
+<body>
+  <div class="telefon">
+    <header>
+      <button id="tilbage" class="skjult" type="button">‹ Beskeder</button>
+      <h1 id="titel">Beskeder</h1>
+      <span class="skjult">‹ Beskeder</span>
+    </header>
+    <main id="indhold"></main>
+  </div>
+
+  <script>
+    let beskeder = [];
+    let valgtNummer = null;
+
+    const indhold = document.getElementById('indhold');
+    const titel = document.getElementById('titel');
+    const tilbage = document.getElementById('tilbage');
+
+    const formaterTid = (iso) =>
+      new Date(iso).toLocaleString('da-DK', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+    // Bygger elementer med textContent, så beskedtekster aldrig tolkes som HTML
+    function el(tag, klasse, tekst) {
+      const e = document.createElement(tag);
+      if (klasse) e.className = klasse;
+      if (tekst !== undefined) e.textContent = tekst;
+      return e;
+    }
+
+    function visListe() {
+      titel.textContent = 'Beskeder';
+      tilbage.classList.add('skjult');
+      indhold.replaceChildren();
+
+      // beskeder er nyeste først, så den første pr. nummer er den seneste
+      const samtaler = new Map();
+      for (const b of beskeder) if (!samtaler.has(b.til)) samtaler.set(b.til, b);
+
+      if (samtaler.size === 0) {
+        indhold.append(el('p', 'tom', 'Ingen beskeder endnu. SMS\'er fra Løberen vises her.'));
+        return;
+      }
+      const liste = el('ul', 'samtaler');
+      for (const [nummer, seneste] of samtaler) {
+        const li = el('li');
+        li.append(el('span', 'nummer', nummer), el('span', 'tid', formaterTid(seneste.modtaget)),
+          el('span', 'uddrag', seneste.tekst));
+        li.addEventListener('click', () => { valgtNummer = nummer; tegn(); });
+        liste.append(li);
+      }
+      indhold.append(liste);
+    }
+
+    function visSamtale() {
+      titel.textContent = valgtNummer;
+      tilbage.classList.remove('skjult');
+      indhold.replaceChildren();
+      const samtale = el('div', 'samtale');
+      const egne = beskeder.filter((b) => b.til === valgtNummer).reverse(); // ældste først
+      for (const b of egne) {
+        samtale.append(el('div', 'tidsstempel', formaterTid(b.modtaget)), el('div', 'afsender', b.afsender),
+          el('div', 'boble', b.tekst));
+      }
+      indhold.append(samtale);
+      indhold.scrollTop = indhold.scrollHeight;
+    }
+
+    const tegn = () => (valgtNummer ? visSamtale() : visListe());
+
+    tilbage.addEventListener('click', () => { valgtNummer = null; tegn(); });
+
+    async function hent() {
+      try {
+        const svar = await fetch('/api/sms');
+        const nye = await svar.json();
+        const aendret = nye.length !== beskeder.length;
+        beskeder = nye;
+        if (aendret || !indhold.hasChildNodes()) tegn();
+      } catch {
+        // simulatoren er måske ved at genstarte. Prøv igen ved næste opdatering.
+      }
+    }
+
+    hent();
+    setInterval(hent, 5000);
+  </script>
+</body>
+</html>

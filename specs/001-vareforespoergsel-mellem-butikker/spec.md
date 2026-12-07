@@ -12,9 +12,9 @@
 
 ### Session 2026-12-04
 
-- Q: Hvilke data skal hentes fra Google Sheets ind i MySQL ved første opstart? → A: Kun historiske forespørgsler mellem butikker, dvs. de 7 butiksfaner (KBH, LY, Hill, RO, VE, AAL, AAR). Øvrige faner (fx "Lagervarer …") importeres ikke.
+- Q: Hvilke data skal hentes fra Google Sheets ind i MySQL ved første opstart? → A: Kun historiske forespørgsler mellem butikker, dvs. de 7 butiksfaner (KBH, LY, Hill, RO, VE, AAL, AAR). Øvrige faner (fx "Lagervarer …") importeres ikke. *(Erstattet 2026-12-07: intet importeres, se Session 2026-12-07 (analyze).)*
 - Q: Skal en varelinje have felterne fra Google Sheet (varenavn, farve, køn, antal)? → A: Ja, men kategorien vælges først, og felterne tilpasses kategorien: fælles felter er varenummer, varenavn, antal og bemærkning. Løbesko og løbetøj har derudover størrelse, køn og farve. Tilbehør har en fri note.
-- Q: Hvad sker der med historiske rækker, der mangler stylenr., kategori eller kundeoplysninger? → A: Alle rækker importeres og markeres som historiske. Manglende felter er tilladt, kategorien udledes af størrelsen, og der sendes ingen SMS.
+- Q: Hvad sker der med historiske rækker, der mangler stylenr., kategori eller kundeoplysninger? → A: Alle rækker importeres og markeres som historiske. Manglende felter er tilladt, kategorien udledes af størrelsen, og der sendes ingen SMS. *(Erstattet 2026-12-07: intet importeres.)*
 - Q: Skal den oprettende butik kunne annullere en kundeseddel eller en vare? → A: Nej, ingen annullering i denne version.
 - Q: Hvor længe må kundens navn og telefonnummer gemmes? → A: De anonymiseres automatisk 30 dage efter, at kundesedlen er afsluttet. Resten af data bevares til nøgletal.
 - Q: Hvordan håndteres afhængigheder mellem user stories (INVEST: Independent)? → A: Hver story får en linje "Afhænger af", og den uafhængige test bruger forudindlæste testdata, så story'en kan testes alene.
@@ -26,6 +26,12 @@
 ### Session 2026-12-07 (plan)
 
 - Q: Skal der være faste logins med rigtige passwords? → A: Nej. Systemet er en simulation: brugeren vælger rolle (en af de 7 butikker eller Ledelse) og skriver et vilkårligt navn og password. Login afvises kun, hvis rolle, navn eller password mangler. Rollen styrer adgangen.
+
+### Session 2026-12-07 (analyze)
+
+- Q: Skal de andre butikker kunne se en vare, som en butik har svaret ja til? → A: Nej. I Løberens nuværende ark kunne flere butikker svare ja, men det var en uskreven regel, at den første sendte varen. Derfor forsvinder en vare fra de andre butikkers oversigt, så snart én butik har svaret ja. Det gælder pr. vare: andre varer på samme kundeseddel kan stadig besvares. Varer, der er ikke tilgængelige eller udløbet, forsvinder også, og en forespørgsel uden åbne varer forsvinder helt.
+- Q: Hvad viser nøgletallene for én butik, og hvordan afgrænses perioden? *(besluttet under implementering, kan ændres af gruppen)* → A: For én butik tæller forespørgsler, mest efterspurgte varer, statusfordeling og gennemsnitlig tid kun de kundesedler, butikken selv har oprettet. Forsendelser er de varer, butikken har sendt. "Sender mest" og "modtager mest" viser altid alle 7 butikker, og den valgte butik fremhæves, så den kan sammenlignes. Perioden afgrænses på kundesedlens oprettelsesdato, og både fra- og til-datoen tæller med.
+- Q: Skal de historiske forespørgsler fra Løberens nuværende Google Sheet importeres? → A: Nej. Arket bruges kun som forlæg for, hvordan det nye system skal se ud (felter og arbejdsgang), og ligger i `Metoder/Vareudveksling.xlsx`. Systemet starter tomt. US15 og FR-030 til FR-031 udgår.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -161,19 +167,19 @@ mindste brugbare løsning.
 **Afhænger af**: US1, US2.
 
 **Independent Test**: Med en eksisterende forespørgsel på to varer svarer en butik ja til den ene,
-og det kontrolleres, at netop den vare vises som løst hos de øvrige butikker, mens den anden stadig
-er åben.
+og det kontrolleres, at netop den vare er forsvundet hos de øvrige butikker, mens den anden stadig
+vises som åben.
 
 **Acceptance Scenarios**:
 
 1. **Given** en åben forespørgsel fra Roskilde med én vare, **When** Aarhus svarer "ja" med
-   kommentaren "Sendes i morgen", **Then** markeres varen som løst hos de andre butikker, og Aarhus
-   står som afsender-butik.
+   kommentaren "Sendes i morgen", **Then** forsvinder varen hos de andre butikker, og Aarhus står
+   som afsender-butik.
 2. **Given** en åben forespørgsel med vare A og B, **When** Aarhus svarer "ja" til A og "nej" til B,
    **Then** er A løst med Aarhus som afsender, mens B forbliver åben hos de butikker, der ikke har
    svaret på B.
-3. **Given** en vare allerede er løst af en anden butik, **When** en medarbejder åbner
-   forespørgslen, **Then** kan de se, at varen er løst, og kan ikke svare "ja" til den.
+3. **Given** Aarhus har svaret ja til vare A, **When** Vejle åbner sine indgående forespørgsler,
+   **Then** vises vare A ikke, så Vejle hverken kan se eller besvare den, mens vare B stadig vises.
 4. **Given** en medarbejder svarer på en vare, **When** de svarer, **Then** kræver svaret kun valget
    ja/nej, og en kommentar er valgfri.
 5. **Given** en butik har svaret, **When** man ser på varen, **Then** fremgår hvilken butik der svarede
@@ -199,8 +205,8 @@ straks er "ikke tilgængelig".
 1. **Given** en åben vare, **When** den sjette og sidste anden butik svarer "nej", **Then** markeres
    varen straks som "ikke tilgængelig" uden at vente på fristen.
 2. **Given** en forespørgsel med to varer, **When** Vejle svarer "ja" til A og Aalborg svarer "ja" til
-   B, **Then** er begge varer løst med hver sin afsender-butik, og hele forespørgslen markeres som
-   afsluttet hos alle andre butikker.
+   B, **Then** er begge varer løst med hver sin afsender-butik, og hele forespørgslen forsvinder
+   hos alle andre butikker.
 
 ---
 
@@ -391,32 +397,11 @@ vises.
 
 ---
 
-### User Story 15 - Historiske forespørgsler med i systemet (Priority: P3, Estimat: 5 SP)
+### User Story 15 - Udgået (2026-12-07)
 
-**Card**: Som leder ønsker jeg, at de historiske forespørgsler fra Google Sheets bliver indlæst i
-systemet, så nøgletallene også dækker tiden før systemet blev taget i brug.
-
-**Why this priority**: Giver nøgletallene historisk værdi fra dag ét, men er ikke nødvendig for
-butikkernes daglige arbejde.
-
-**Afhænger af**: Ingen.
-
-**Independent Test**: Start systemet første gang med et kendt udtræk af de 7 butiksfaner, og
-kontrollér at alle rækker er importeret som historiske med korrekt kategori og status, og at ingen
-SMS eller notifikationer er sendt.
-
-**Acceptance Scenarios**:
-
-1. **Given** systemet startes første gang, **When** importen kører, **Then** importeres alle rækker fra
-   fanerne KBH, LY, Hill, RO, VE, AAL og AAR, og andre faner (fx "Lagervarer Aarhus") springes over.
-2. **Given** en række mangler stylenr., kategori eller kundeoplysninger, **When** den importeres,
-   **Then** importeres den alligevel og markeres som historisk.
-3. **Given** en række har størrelsen "10,5", "M" eller "one size", **When** kategorien udledes,
-   **Then** bliver den henholdsvis løbesko, løbetøj og tilbehør.
-4. **Given** en række har "Nej" fra Lyngby og "ja" fra Aarhus, **When** status udledes, **Then** er
-   varen modtaget med Aarhus som afsender (store og små bogstaver er ligegyldige).
-5. **Given** importen er færdig, **When** en leder ser nøgletallene, **Then** indgår de historiske
-   forespørgsler, og der er hverken sendt SMS, oprettet notifikationer eller kørt udløb for dem.
+De historiske forespørgsler fra Løberens nuværende Google Sheet importeres ikke (se Clarifications,
+Session 2026-12-07 (analyze)). Arket bruges kun som forlæg for felter og arbejdsgang. Nummeret
+genbruges ikke, så henvisningerne til US16 er uændrede.
 
 ---
 
@@ -443,7 +428,7 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 ### Edge Cases
 
-- To butikker svarer "ja" til samme vare næsten samtidig: kun det første ja accepteres, og den anden butik får besked om, at varen allerede er løst.
+- To butikker svarer "ja" til samme vare næsten samtidig: kun det første ja accepteres, og den anden butik får besked om, at varen allerede sendes af en anden butik. Derefter forsvinder varen fra deres oversigt.
 - Kundens telefonnummer er ugyldigt, eller SMS-afsendelsen fejler: medarbejderen får besked om, at SMS'en ikke blev sendt, og kan prøve igen. Varernes status ændres ikke af fejlen.
 - Alle seks andre butikker svarer "nej" til en vare før de 5 dage: varen markeres straks som "ikke tilgængelig" og afventer ikke de 5 dage.
 - En butik forsøger at svare på en udløbet vare: svaret afvises med en besked om, at varen er udløbet.
@@ -480,9 +465,9 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 - **FR-012**: Når en kundeseddel gemmes, MUST systemet automatisk oprette en forespørgsel og sende en notifikation til alle andre butikker end den oprettende.
 - **FR-013**: Andre butikker MUST kunne svare "ja" eller "nej" pr. vare på en forespørgsel og tilføje en valgfri kommentar.
-- **FR-014**: Når en butik svarer "ja" til en vare, MUST varen markeres som løst hos alle andre butikker, og der MUST ikke kunne afgives flere ja-svar til den vare. Forskellige butikker kan sende hver deres vare fra samme kundeseddel.
+- **FR-014**: Når en butik svarer "ja" til en vare, MUST varen forsvinde fra de andre butikkers oversigt, så de hverken kan se eller besvare den, og der MUST ikke kunne afgives flere ja-svar til den vare. Forskellige butikker kan sende hver deres vare fra samme kundeseddel.
 - **FR-015**: Når alle andre butikker har svaret "nej" til en vare, MUST varen straks markeres som "ikke tilgængelig".
-- **FR-016**: Når alle varer på en forespørgsel er afgjort (løst eller ikke tilgængelige), MUST hele forespørgslen markeres som afsluttet hos de andre butikker.
+- **FR-016**: De andre butikker MUST kun se varer, der stadig er åbne. Når ingen varer på en forespørgsel er åbne (de er sendt, ikke tilgængelige eller udløbet), MUST hele forespørgslen forsvinde hos de andre butikker.
 
 **Modtager-butikken**
 
@@ -502,8 +487,8 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 **Ledelse og nøgletal**
 
 - **FR-026**: Ledelsen MUST kunne se nøgletal for hele kæden: antal forespørgsler, antal forsendelser, alle 7 butikker sorteret efter antal sendte varer, alle 7 butikker sorteret efter antal modtagne varer, de 10 mest efterspurgte varer (pr. varenummer og kategori), fordeling på status samt gennemsnitlig tid fra oprettelse til ja-svar.
-- **FR-027**: Ledelsen MUST kunne vælge en enkelt butik og se de samme nøgletal for den butik.
-- **FR-028**: Ledelsen MUST kunne afgrænse nøgletallene til en tidsperiode.
+- **FR-027**: Ledelsen MUST kunne vælge en enkelt butik og se de samme nøgletal for den butik: forespørgsler, varer og tider for de kundesedler, butikken har oprettet, og forsendelser, butikken har sendt. Rangeringen af alle 7 butikker vises stadig, med den valgte butik fremhævet.
+- **FR-028**: Ledelsen MUST kunne afgrænse nøgletallene til en tidsperiode. Perioden gælder kundesedlens oprettelsesdato, og både fra- og til-datoen tæller med.
 
 **Historik**
 
@@ -515,12 +500,7 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 **Initial dataindlæsning**
 
-- **FR-030**: Ved første opstart MUST systemet importere de historiske forespørgsler fra de 7 butiksfaner i Google Sheets (KBH, LY, Hill, RO, VE, AAL, AAR) til databasen. Fanens navn angiver den oprettende butik, og hver række er én varelinje med dato, initialer, stylenr., varenavn, farve, størrelse, køn, antal, ja/nej-svar pr. butik og bemærkninger. Andre faner (fx "Lagervarer Aarhus") MUST ikke importeres.
-- **FR-030a**: Importerede rækker MUST markeres som historiske og MUST ikke valideres efter reglerne for nye kundesedler (FR-005 til FR-011). Stylenr., kundens navn og telefonnummer MAY mangle.
-- **FR-030b**: Kategorien for en historisk række MUST udledes af størrelsen: et tal (fx 10,5 eller 8(41)) giver løbesko, XS/S/M/L/XL giver løbetøj, og alt andet (fx "one size", "-" eller tom) giver tilbehør.
-- **FR-030c**: Status for en historisk række MUST udledes af svarene: findes der et "ja", er varen modtaget med den første butik (fra venstre) med "ja" som afsender. Ellers er varen ikke tilgængelig. Svar MUST læses uden at skelne mellem store og små bogstaver ("Ja"/"ja", "Nej"/"nej").
-- **FR-030d**: Der MUST aldrig sendes SMS, oprettes notifikationer eller køres udløb for historiske rækker.
-- **FR-031**: Importerede historiske forespørgsler MUST indgå i ledelsens nøgletal på lige fod med nye forespørgsler.
+- **FR-030 – FR-031**: Udgået (2026-12-07). Systemet starter uden data, og Løberens nuværende Google Sheet importeres ikke.
 
 ### Sporbarhed: krav → user stories
 
@@ -544,7 +524,6 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 | FR-026, FR-028 | US13 |
 | FR-027 | US14 |
 | FR-029 | US2, US5, US9 |
-| FR-030 – FR-030d, FR-031 | US15 |
 | FR-032 | US16 |
 
 ### Key Entities
@@ -554,7 +533,6 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - **Kundeseddel**: Oprettet af en butik med kundens navn og telefonnummer, medarbejderens initialer og tidspunkt. Indeholder én eller flere varelinjer.
 - **Varelinje**: En ønsket vare på en kundeseddel: kategori, varenummer, varenavn, antal og valgfri bemærkning. Løbesko og løbetøj har desuden størrelse (US-skostørrelse eller XS-XL), køn og valgfri farve. Tilbehør har i stedet en note. Har sin egen status (åben, afventer modtagelse, modtaget, ikke tilgængelig, udløbet) og eventuel afsender-butik.
 - **Forespørgsel**: Kundesedlens rundsending til de andre butikker. Har oprettelsestidspunkt, udløbsfrist (5 dage) og samlet status (åben eller afsluttet), afledt af varelinjernes status.
-- **Historisk markering**: Kundesedler og varelinjer importeret fra Google Sheets er markeret som historiske, er skrivebeskyttede og indgår kun i nøgletal og historik.
 - **Svar**: En butiks ja/nej på en bestemt varelinje med valgfri kommentar og tidspunkt.
 - **Notifikation**: Besked til en butik om en ny forespørgsel eller en statusændring. Kan være læst eller ulæst.
 - **SMS-besked**: Besked til kunden (afhentning, varer ikke tilgængelige eller ingen varer kan skaffes) med tekst, modtagernummer, tidspunkt og om den blev sendt.
@@ -566,7 +544,7 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - **SC-001**: En medarbejder kan oprette en kundeseddel med én vare på under 1 minut.
 - **SC-002**: En medarbejder i en anden butik kan besvare en vare med ét valg (ja/nej), hvor en kommentar er valgfri.
 - **SC-003**: En ny forespørgsel er synlig hos alle andre butikker inden for 1 minut efter oprettelse.
-- **SC-004**: Når én butik har svaret ja til en vare, er varen markeret som løst hos alle andre butikker inden for 1 minut.
+- **SC-004**: Når én butik har svaret ja til en vare, er varen forsvundet hos alle andre butikker inden for 1 minut.
 - **SC-005**: 100 % af varer uden ja-svar efter 5 dage markeres som udløbet, og kunden får besked efter SMS-reglerne.
 - **SC-009**: 100 % af kunder modtager de korrekte SMS'er efter udfaldet: én afhentnings-SMS (alle varer modtaget), afhentnings-SMS efterfulgt af SMS om ikke-tilgængelige varer (delvist), eller én afslags-SMS (ingen varer).
 - **SC-006**: 100 % af kundesedler, der mangler varenummer eller initialer, bliver afvist.
@@ -585,8 +563,8 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - Fristen på 5 dage regnes som 5 kalenderdøgn fra oprettelsen.
 - Et "nej"-svar kan ikke ændres til "ja" bagefter. Hvis det er nødvendigt, kan butikken skrive i kommentaren.
 - Forsendelsen fysisk mellem butikkerne (pakning, fragt) håndteres uden for systemet. Systemet registrerer kun at en butik sender (ja) og at modtager-butikken har modtaget varen.
-- Butikkerne oprettes ved opstart og hentes ikke fra Google Sheets. Google Sheets bruges kun til historiske forespørgsler.
+- Butikkerne oprettes ved opstart. Løberens nuværende Google Sheet (`Metoder/Vareudveksling.xlsx`) bruges som forlæg for felter og arbejdsgang, men importeres ikke. Systemet starter tomt, og nøgletallene dækker kun forespørgsler oprettet i systemet.
 - Kundesedler og varer kan ikke annulleres i denne version. Fortryder kunden, får forespørgslen lov at løbe til den er afgjort eller udløbet, og butikkerne kan bruge kommentarfeltet.
-- "Forsendelse" i nøgletal = en forespørgsel, som en butik har svaret ja til.
+- "Forsendelse" i nøgletal = en vare, som en butik har svaret ja til og derfor sender (varen har en afsender-butik).
 - Estimaterne i story points er relative og justeres løbende under implementering. Ændres et estimat,
   opdateres story'en i spec'en (constitution 2.2), og en story, der når 8 SP, deles op.
