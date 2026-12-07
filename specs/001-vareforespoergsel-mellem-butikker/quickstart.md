@@ -7,8 +7,8 @@ og datamodellen i [data-model.md](./data-model.md).
 ## Forudsætninger
 
 - Docker Desktop med Docker Compose v2
-- Repoet er klonet, og CSV-filerne for de 7 butiksfaner ligger i `db/import/` (uden kundens navn og
-  telefon, se research R8)
+- Repoet er klonet, og `db/import/Vareudveksling.xlsx` med de 7 butiksfaner ligger i repoet (uden
+  kundens navn og telefon, se research R8)
 
 ## Start
 

@@ -34,7 +34,7 @@ Seedes ved første opstart (7 rækker, FR-001). Kan ikke oprettes via systemet.
 | id | INT PK AUTO_INCREMENT | |
 | kode | VARCHAR(4) UNIQUE NOT NULL | `KBH`, `LY`, `HILL`, `RO`, `VE`, `AAL`, `AAR` (matcher fanenavnene) |
 | navn | VARCHAR(50) NOT NULL | København, Lyngby, Hillerød, Roskilde, Vejle, Aalborg, Aarhus |
-| sorteringsorden | TINYINT NOT NULL | Kolonnernes rækkefølge i Google Sheets ("første ja fra venstre", FR-030c) |
+| sorteringsorden | TINYINT NOT NULL | Fast rækkefølge, når butikker vises i lister. Bruges ikke ved import, hvor "første ja fra venstre" følger fanens egen kolonnerækkefølge (FR-030c, research R8) |
 
 ### kundeseddel
 | Kolonne | Type | Regler |
@@ -44,7 +44,7 @@ Seedes ved første opstart (7 rækker, FR-001). Kan ikke oprettes via systemet.
 | initialer | VARCHAR(10) NULL | Påkrævet for nye (FR-005). NULL tilladt for historiske |
 | kunde_navn | VARCHAR(100) NULL | Påkrævet for nye. Sættes til `NULL` ved anonymisering |
 | kunde_telefon | VARCHAR(20) NULL | Påkrævet for nye, dansk nummer (8 cifre, evt. `+45`). `NULL` ved anonymisering |
-| oprettet | DATETIME NOT NULL | Serverens tid. For historiske: datoen fra CSV |
+| oprettet | DATETIME NOT NULL | Serverens tid. For historiske: datoen fra regnearket |
 | frist | DATETIME NOT NULL | `oprettet + 5 døgn` (FR-025) |
 | afsluttet | DATETIME NULL | Sættes, når alle varer er afgjort **og** de nødvendige SMS'er er sendt (FR-032) |
 | anonymiseret | DATETIME NULL | Sættes af anonymiseringsjobbet |
@@ -86,7 +86,7 @@ Seedes ved første opstart (7 rækker, FR-001). Kan ikke oprettes via systemet.
 | tidspunkt | DATETIME NOT NULL | |
 | | UNIQUE (varelinje_id, butik_id) | Ét svar pr. butik pr. vare. Et nej kan ikke ændres (antagelse) |
 
-Historiske ja/nej fra CSV gemmes også som `svar`-rækker (tidspunkt = kundesedlens dato), så nøgletal om
+Historiske ja/nej fra regnearket gemmes også som `svar`-rækker (tidspunkt = kundesedlens dato), så nøgletal om
 "sender mest" virker på samme måde for gamle og nye data.
 
 ### notifikation
@@ -121,7 +121,7 @@ Der oprettes aldrig notifikationer for historiske data (FR-030d).
 | id | INT PK | |
 | tidspunkt | DATETIME NOT NULL | |
 | antal_raekker | INT NOT NULL | |
-| filer | VARCHAR(255) NOT NULL | Fx `KBH.csv,LY.csv,…` |
+| filer | VARCHAR(255) NOT NULL | Fil og faner, fx `Vareudveksling.xlsx: KBH,LY,RO,Hill,VE,AAL,AAR` |
 
 Findes der en række, springes importen over (R8).
 
@@ -161,15 +161,19 @@ Findes der en række, springes importen over (R8).
 
 ## Regler for import af historiske data (FR-030 til FR-031)
 
-| CSV-felt | Mål | Regel |
-|---|---|---|
-| Fanenavn/filnavn | `kundeseddel.oprettende_butik_id` | `KBH`, `LY`, `Hill`, `RO`, `VE`, `AAL`, `AAR` → butik.kode (store og små bogstaver er ligegyldige) |
-| Dato | `kundeseddel.oprettet` | `frist = oprettet + 5 døgn`, `afsluttet = oprettet` |
-| Initialer, stylenr., varenavn, farve, størrelse, køn, antal, bemærkninger | varelinje | Manglende felter er tilladt |
-| Størrelse | `varelinje.kategori` | Tal (fx `10,5`, `8(41)`) → løbesko. `XS`–`XL` → løbetøj. Andet/tom → tilbehør |
-| Ja/nej pr. butik | `svar` + `varelinje.status` | Første "ja" fra venstre → `modtaget` med den butik som afsender. Ellers `ikke_tilgaengelig` |
+Kilde: `db/import/Vareudveksling.xlsx` (research R8). Overskriftsrækken findes pr. fane som den række,
+der indeholder "Varenavn", og kolonnerne findes ud fra navnet, ikke placeringen.
 
-Én CSV-række = én kundeseddel med én varelinje. Ingen SMS, notifikationer eller udløb (FR-030d).
+| Felt i regnearket | Mål | Regel |
+|---|---|---|
+| Fanenavn | `kundeseddel.oprettende_butik_id` | `KBH`, `LY`, `Hill`, `RO`, `VE`, `AAL`, `AAR` → butik.kode (store og små bogstaver er ligegyldige) |
+| Dato | `kundeseddel.oprettet` | Excel-dato eller tekst som `1/10-2026`. `frist = oprettet + 5 døgn`, `afsluttet = oprettet` |
+| Butikskolonner | `butik.kode` | Navnene varierer: `AAR`/`Aar`, `LY`/`Ly`, `RO`/`Ro`/`ROS`, `VE`/`Ve`, `AAL`/`Aal`, `HI`/`HIL`/`Hill`, `KBH`/`Kbh` |
+| Initialer, stylenr., varenavn, farve, størrelse, køn, antal, bemærkninger | varelinje | Manglende felter er tilladt |
+| Størrelse | `varelinje.kategori` | Indeholder et tal (fx `10,5`, `8(41)`, `US 9,5`, `us 5 (Eu 36)`) → løbesko. `XS`–`XL` → løbetøj. Andet/tom → tilbehør |
+| Ja/nej pr. butik | `svar` + `varelinje.status` | Første "ja" fra venstre i fanens egen kolonnerækkefølge → `modtaget` med den butik som afsender. Ellers `ikke_tilgaengelig` |
+
+Én række i regnearket = én kundeseddel med én varelinje. Tomme rækker (uden varenavn, stylenr. og initialer) springes over. Andre svar end ja/nej (fx "Grøn og blå?") gemmes ikke som svar. Ingen SMS, notifikationer eller udløb (FR-030d).
 
 ## Anonymisering (FR-032, US16)
 
