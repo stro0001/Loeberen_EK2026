@@ -23,6 +23,10 @@
 - Q: Skal muligheden for at rette SMS-teksten før afsendelse blive i US9, deles ud eller fjernes (INVEST: Small/Negotiable)? → A: Den bliver i US9 som nu (5 SP).
 - Q: Er estimaterne i story points endelige, eller skal de estimeres igen (INVEST: Estimable)? → A: De justeres løbende under implementering.
 
+### Session 2026-12-07 (plan)
+
+- Q: Skal der være faste logins med rigtige passwords? → A: Nej. Systemet er en simulation: brugeren vælger rolle (en af de 7 butikker eller Ledelse) og skriver et vilkårligt navn og password. Login afvises kun, hvis rolle, navn eller password mangler. Rollen styrer adgangen.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Alle user stories følger CCC og INVEST (constitution afsnit 5). Hver story har en **Card**-sætning,
@@ -36,25 +40,26 @@ hver story kan testes alene. Hvilke krav hver story dækker, står i
 
 ### User Story 1 - Log på som butik (Priority: P1, Estimat: 2 SP)
 
-**Card**: Som medarbejder i en butik ønsker jeg at logge på med butikkens login, så alt, hvad jeg
+**Card**: Som medarbejder i en butik ønsker jeg at logge på som min butik, så alt, hvad jeg
 opretter og svarer, bliver registreret på min butik.
 
-Medarbejdere i samme butik deler butikkens login. Med et butik-login har man kun adgang til
-butiksfunktionerne.
+Login er simuleret: medarbejderen vælger sin butik og skriver et vilkårligt navn og password. Der er
+ingen faste brugere eller passwords. Med butiksrollen har man kun adgang til butiksfunktionerne.
 
 **Why this priority**: Alle andre butiksfunktioner skal vide, hvilken butik brugeren er fra.
 
 **Afhænger af**: Ingen.
 
-**Independent Test**: Log på med hver af de syv butik-logins, og kontrollér at systemet viser den
-rigtige butik, og at ledelsens nøgletal ikke kan åbnes.
+**Independent Test**: Log på som hver af de syv butikker med et vilkårligt navn og password, og
+kontrollér at systemet viser den rigtige butik, og at ledelsens nøgletal ikke kan åbnes.
 
 **Acceptance Scenarios**:
 
-1. **Given** det gyldige login for Roskilde, **When** medarbejderen logger på, **Then** er de logget
-   på som Roskilde og har adgang til kundesedler, forespørgsler, svar og modtagelse.
-2. **Given** et forkert brugernavn eller password, **When** der forsøges at logge på, **Then**
-   afvises login.
+1. **Given** Roskilde er valgt, og der er skrevet et vilkårligt navn og password, **When**
+   medarbejderen logger på, **Then** er de logget på som Roskilde og har adgang til kundesedler,
+   forespørgsler, svar og modtagelse.
+2. **Given** der ikke er valgt en butik, eller navn eller password er tomt, **When** der forsøges at
+   logge på, **Then** afvises login med en besked om, hvad der mangler.
 3. **Given** en medarbejder er logget på som butik, **When** de forsøger at åbne ledelsens nøgletal,
    **Then** nægtes adgangen.
 
@@ -322,22 +327,25 @@ ja-svar, og kontrollér at varen bliver "udløbet", og at kunden får besked eft
 
 ---
 
-### User Story 12 - Personligt ledelseslogin (Priority: P3, Estimat: 2 SP)
+### User Story 12 - Log på som ledelse (Priority: P3, Estimat: 2 SP)
 
-**Card**: Som leder ønsker jeg et personligt login, så kun ledelsen har adgang til kædens nøgletal.
+**Card**: Som leder ønsker jeg at logge på med rollen Ledelse og mit eget navn, så kun ledelsen har
+adgang til kædens nøgletal.
+
+Login er simuleret som i US1: rollen Ledelse vælges, og der skrives et vilkårligt navn og password.
 
 **Why this priority**: Forudsætning for nøgletallene, men butikkerne kan arbejde uden.
 
 **Afhænger af**: Ingen.
 
-**Independent Test**: Log på med et ledelseslogin, og kontrollér at nøgletallene kan åbnes.
+**Independent Test**: Log på med rollen Ledelse og et vilkårligt navn og password, og kontrollér at
+nøgletallene kan åbnes, og at butiksfunktionerne ikke kan.
 
 **Acceptance Scenarios**:
 
-1. **Given** et oprettet ledelseslogin, **When** lederen logger på, **Then** har de adgang til
-   nøgletallene.
-2. **Given** et forkert brugernavn eller password, **When** der forsøges at logge på, **Then**
-   afvises login.
+1. **Given** rollen Ledelse er valgt, og der er skrevet et navn og password, **When** lederen logger
+   på, **Then** har de adgang til nøgletallene, og lederens navn vises.
+2. **Given** navn eller password er tomt, **When** der forsøges at logge på, **Then** afvises login.
 
 ---
 
@@ -450,9 +458,9 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 **Adgang og roller**
 
-- **FR-001**: Systemet MUST have ét login pr. butik for de syv butikker: Roskilde, Lyngby, Hillerød, København, Aarhus, Vejle og Aalborg.
-- **FR-002**: Systemet MUST have personlige logins for ledelsen.
-- **FR-003**: Butik-logins MUST kun give adgang til butiksfunktioner (kundesedler, forespørgsler, svar og modtagelse). Ledelses-logins MUST give adgang til nøgletal.
+- **FR-001**: Systemet MUST have et simuleret login, hvor brugeren vælger en rolle blandt de syv butikker (Roskilde, Lyngby, Hillerød, København, Aarhus, Vejle og Aalborg) eller Ledelse og skriver et vilkårligt navn og password. Login MUST afvises, hvis rolle, navn eller password mangler. Der findes ingen faste brugere eller passwords.
+- **FR-002**: Ved rollen Ledelse MUST det indtastede navn vises som lederens navn i sessionen.
+- **FR-003**: Butiksrollen MUST kun give adgang til butiksfunktioner (kundesedler, forespørgsler, svar og modtagelse). Ledelsesrollen MUST give adgang til nøgletal og ikke til butiksfunktioner.
 
 **Kundeseddel**
 
@@ -541,8 +549,8 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 ### Key Entities
 
-- **Butik**: En af de syv butikker. Har et butik-login. Kan være oprettende (modtager) eller afsender.
-- **Leder**: En person i ledelsen med personligt login og adgang til nøgletal.
+- **Butik**: En af de syv butikker. Kan vælges som rolle ved login. Kan være oprettende (modtager) eller afsender.
+- **Session**: Den aktuelle bruger efter login: rolle (butik eller Ledelse) og det indtastede navn. Gemmes ikke som en fast bruger.
 - **Kundeseddel**: Oprettet af en butik med kundens navn og telefonnummer, medarbejderens initialer og tidspunkt. Indeholder én eller flere varelinjer.
 - **Varelinje**: En ønsket vare på en kundeseddel: kategori, varenummer, varenavn, antal og valgfri bemærkning. Løbesko og løbetøj har desuden størrelse (US-skostørrelse eller XS-XL), køn og valgfri farve. Tilbehør har i stedet en note. Har sin egen status (åben, afventer modtagelse, modtaget, ikke tilgængelig, udløbet) og eventuel afsender-butik.
 - **Forespørgsel**: Kundesedlens rundsending til de andre butikker. Har oprettelsestidspunkt, udløbsfrist (5 dage) og samlet status (åben eller afsluttet), afledt af varelinjernes status.
@@ -570,14 +578,14 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 - Kundens oplysninger på kundesedlen er navn og telefonnummer. Telefonnummeret er påkrævet, fordi kunden skal have SMS.
 - Alle syv butikker er med fra start, og der oprettes ikke nye butikker via systemet i denne version.
-- Ledelsens logins oprettes på forhånd (fx ved opstart) og administreres ikke via en brugerflade i denne version.
-- Medarbejdere i samme butik deler butikkens login. Medarbejderen identificeres alene ved initialer på kundesedlen og ved svar.
+- Login er en simulation uden faste brugere eller passwords (afklaret 2026-12-07). Rigtig autentificering er uden for denne version.
+- Medarbejderen identificeres alene ved initialer på kundesedlen og ved svar.
 - Notifikationer vises i systemet (fx et notifikationsikon/ulæste forespørgsler) og sendes ikke som e-mail eller SMS til butikkerne.
 - US-skostørrelser dækker de almindelige løbeskostørrelser (fx US 4 til US 15 i halve numre).
 - Fristen på 5 dage regnes som 5 kalenderdøgn fra oprettelsen.
 - Et "nej"-svar kan ikke ændres til "ja" bagefter. Hvis det er nødvendigt, kan butikken skrive i kommentaren.
 - Forsendelsen fysisk mellem butikkerne (pakning, fragt) håndteres uden for systemet. Systemet registrerer kun at en butik sender (ja) og at modtager-butikken har modtaget varen.
-- Butikker og ledelseslogins oprettes ved opstart og hentes ikke fra Google Sheets. Google Sheets bruges kun til historiske forespørgsler.
+- Butikkerne oprettes ved opstart og hentes ikke fra Google Sheets. Google Sheets bruges kun til historiske forespørgsler.
 - Kundesedler og varer kan ikke annulleres i denne version. Fortryder kunden, får forespørgslen lov at løbe til den er afgjort eller udløbet, og butikkerne kan bruge kommentarfeltet.
 - "Forsendelse" i nøgletal = en forespørgsel, som en butik har svaret ja til.
 - Estimaterne i story points er relative og justeres løbende under implementering. Ændres et estimat,
