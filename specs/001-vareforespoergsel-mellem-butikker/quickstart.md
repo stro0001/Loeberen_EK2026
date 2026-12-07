@@ -7,8 +7,7 @@ og datamodellen i [data-model.md](./data-model.md).
 ## Forudsætninger
 
 - Docker Desktop med Docker Compose v2
-- Repoet er klonet, og `db/import/Vareudveksling.xlsx` med de 7 butiksfaner ligger i repoet (uden
-  kundens navn og telefon, se research R8)
+- Repoet er klonet
 
 ## Start
 
@@ -23,8 +22,7 @@ docker compose up --build
 | http://localhost:3000/api/docs | Swagger UI |
 | http://localhost:4000 | sms-simulatorens telefon-indbakke |
 
-**Forventet**: Alle 4 containere kører. Backend-loggen viser "Import: N rækker fra 7 filer" ved første
-opstart og "Import springes over" ved de følgende opstarter.
+**Forventet**: Alle 4 containere kører. Databasen indeholder kun de 7 butikker (ingen import, research R8).
 
 ## Afprøvning (følger prioriteterne)
 
@@ -36,7 +34,8 @@ opstart og "Import springes over" ved de følgende opstarter.
 3. Gem uden varenummer: kundesedlen skal afvises med en besked om, hvad der mangler.
 4. Log på som **Aarhus** i et andet browservindue (eller privat vindue). Notifikationen skal vises
    inden for 1 minut. Svar **ja** med kommentaren "Sendes i morgen".
-5. Log på som **Vejle**: varen er vist som løst, og "ja" kan ikke vælges.
+5. Log på som **Vejle**: varen er forsvundet fra *Indgående forespørgsler*, fordi Aarhus allerede sender
+   den (FR-014).
 
 ### P2: Hele flowet (US4, US6 til US11)
 6. Som Roskilde: varen står som "afventer modtagelse" (Aarhus). Markér den **modtaget**.
@@ -54,8 +53,8 @@ opstart og "Import springes over" ved de følgende opstarter.
    Forventet: åbne varer er `udloebet`, og kunden har fået afslags-SMS'en, hvis ingen varer kom.
 
 ### P3: Ledelse og data (US12 til US16)
-10. Log på med rollen **Ledelse**. Nøgletal for hele kæden vises, inklusive historiske data. Vælg
-    **Vejle** og en periode: tallene ændrer sig. Prøv at åbne butikssiden: det giver adgang nægtet.
+10. Log på med rollen **Ledelse**. Nøgletal for hele kæden vises for de kundesedler, der er oprettet i trin 1–9. Vælg
+    **Vejle** og en periode: tallene ændrer sig. Prøv at åbne `butik.html`: lederen sendes tilbage til login, og API'et svarer 403.
 11. **Anonymisering**: sæt `afsluttet = NOW() - INTERVAL 31 DAY` på en kundeseddel, og genstart
     backend. Navn og telefon er nu tomme, og SMS-teksten er `[anonymiseret]`. Nøgletallene er uændrede.
 
@@ -70,7 +69,7 @@ docker compose run --rm backend npm run test:unit # kun business-laget, ingen da
 **Forventet**: Alle tests er grønne. En test pr. user story bruger sin egen seedfil i
 `db/seeds/test/` (fx `us05_aaben_forespoergsel.sql`), så den kan køre alene.
 
-## Nulstil alt (inkl. ny import)
+## Nulstil alt
 
 ```bash
 docker compose down -v && docker compose up --build

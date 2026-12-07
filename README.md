@@ -1,0 +1,57 @@
+# Løberen – vareforespørgsler mellem butikker
+
+Webplatform, hvor Løberens 7 butikker opretter kundesedler for varer, de ikke har på lager. Hver
+kundeseddel sendes automatisk som forespørgsel til de 6 andre butikker, som svarer ja/nej pr. vare. Den
+første butik, der svarer ja, sender varen, og så forsvinder varen hos de andre. Kunden får en dansk SMS,
+når varerne er klar, eller hvis de ikke kan skaffes. Ledelsen ser nøgletal for kæden og pr. butik.
+
+Krav, plan og opgaver: [specs/001-vareforespoergsel-mellem-butikker/](specs/001-vareforespoergsel-mellem-butikker/)
+
+## Start
+
+Kræver Docker Desktop med Docker Compose v2.
+
+```bash
+cp .env.example .env        # udfyld passwords, SESSION_SECRET og SMS_API_KEY
+docker compose up --build
+```
+
+| Adresse | Hvad |
+|---|---|
+| http://localhost:8080 | Systemet (login) |
+| http://localhost:3000/api/docs | Swagger UI med hele API'et |
+| http://localhost:4000 | sms-simulatorens telefon-indbakke |
+
+Login er simuleret: vælg en butik (eller Ledelse), og skriv et vilkårligt navn og password.
+
+Databasen starter tom bortset fra de 7 butikker. Nulstil alt med `docker compose down -v`.
+
+## Test
+
+```bash
+docker compose --profile test up -d db-test         # testdatabase (tom, uden volume)
+docker compose run --rm backend npm test            # alle tests (unit + integration)
+docker compose run --rm backend npm run test:unit   # kun business-laget, ingen database
+```
+
+Hver user story har sin egen test i `backend/tests/` og bruger forudindlæste testdata fra
+`db/seeds/test/`, så den kan køre alene. Integrationstestene nægter at køre mod den rigtige database.
+
+Afprøvning i hånden: [quickstart.md](specs/001-vareforespoergsel-mellem-butikker/quickstart.md).
+
+## Arkitektur: tre lag
+
+Afhængigheder peger kun nedad (constitution 3.1). En fil importerer kun fra sit eget lag eller laget under.
+
+| Lag | Mappe | Ansvar |
+|---|---|---|
+| Præsentationslag | `frontend/` | HTML, CSS og JavaScript i browseren. Taler kun med backend via `/api` (proxy i `frontend/server.js`) |
+| Logiklag | `backend/src/presentation/` | HTTP: routes, controllers og adgangskontrol. Kontrakten `backend/openapi.yaml` validerer alle requests og responses |
+| | `backend/src/business/` | Forretningsregler: validering, første ja vinder, 6 × nej, SMS-regler, udløb, anonymisering, nøgletal |
+| | `backend/src/persistence/` | SQL mod MySQL (kun `?`-parametre) og `smsGateway.js` (HTTP til SMS-udbyderen) |
+| | `backend/src/jobs/` | Natlige jobs (udløb efter 5 døgn og anonymisering efter 30 døgn). Kører også ved opstart |
+| Datalag | `db/` | MySQL 8. Skemaet i `db/schema.sql` køres ved første opstart |
+| Ekstern tjeneste | `sms-simulator/` | Simuleret SMS-udbyder. Skift `SMS_API_URL` og `SMS_API_KEY` i `.env` for at bruge en rigtig |
+
+Fejlsimulering: sæt `SMS_FEJL_RATE=0.5` i `.env`, så afviser simulatoren halvdelen af SMS'erne, og
+"Prøv igen" kan afprøves.

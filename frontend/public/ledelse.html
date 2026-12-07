@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ledelse – Løberen</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- PRÆSENTATIONSLAG: ledelsens nøgletal. T091 (US12), T097 (US13), T101 (US14). -->
+</head>
+<body>
+  <header class="topbjaelke">
+    <h1>Løberen – Ledelse</h1>
+    <span class="bruger" id="lederNavn"></span>
+    <button type="button" id="logUd">Log ud</button>
+  </header>
+
+  <main>
+    <section id="noegletal">
+      <h2>Nøgletal</h2>
+      <form id="filterForm" class="raekke" novalidate>
+        <div class="felt" data-felt="butik">
+          <label for="butik">Butik</label>
+          <select id="butik" name="butik"><option value="">Hele kæden</option></select>
+        </div>
+        <div class="felt" data-felt="fra">
+          <label for="fra">Fra</label>
+          <input id="fra" name="fra" type="date">
+        </div>
+        <div class="felt" data-felt="til">
+          <label for="til">Til</label>
+          <input id="til" name="til" type="date">
+        </div>
+      </form>
+      <div id="noegletalFejl" class="fejlboks" role="alert" hidden></div>
+      <p class="diskret" id="visningTekst"></p>
+
+      <div class="noegletal-kort">
+        <div class="kort"><div class="diskret">Forespørgsler</div><div class="tal" id="antalForespoergsler">–</div></div>
+        <div class="kort"><div class="diskret">Forsendelser</div><div class="tal" id="antalForsendelser">–</div></div>
+        <div class="kort"><div class="diskret">Gns. tid til ja</div><div class="tal" id="gnsTid">–</div></div>
+      </div>
+    </section>
+
+    <div class="noegletal-tabeller">
+      <section>
+        <h2>Sender mest</h2>
+        <table><thead><tr><th>Butik</th><th>Sendte varer</th></tr></thead><tbody id="senderMest"></tbody></table>
+      </section>
+      <section>
+        <h2>Modtager mest</h2>
+        <table><thead><tr><th>Butik</th><th>Modtagne varer</th></tr></thead><tbody id="modtagerMest"></tbody></table>
+      </section>
+      <section>
+        <h2>Status på varer</h2>
+        <table><thead><tr><th>Status</th><th>Antal</th></tr></thead><tbody id="statusFordeling"></tbody></table>
+      </section>
+    </div>
+
+    <section>
+      <h2>Top 10 mest efterspurgte varer</h2>
+      <table>
+        <thead><tr><th>#</th><th>Varenummer</th><th>Varenavn</th><th>Kategori</th><th>Antal</th></tr></thead>
+        <tbody id="mestEfterspurgte"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module" src="js/ledelse.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Butik – Løberen</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- PRÆSENTATIONSLAG: butikssiden. T040 (US1), T046 (US2), T051 (US3), T057 (US5), T060 (US4),
+       T070 (US7), T075 (US8), T080 (US9), T085 (US10). -->
+</head>
+<body>
+  <header class="topbjaelke">
+    <h1>Løberen <span id="butikNavn"></span></h1>
+    <span class="bruger" id="brugerNavn"></span>
+    <div class="notifikationer">
+      <button type="button" id="notifikationKnap" aria-haspopup="true" aria-expanded="false">
+        Notifikationer <span id="notifikationBadge" class="badge" hidden>0</span>
+      </button>
+      <div id="notifikationListe" class="notifikationliste" hidden></div>
+    </div>
+    <button type="button" id="logUd">Log ud</button>
+  </header>
+
+  <main>
+    <section id="nyKundeseddel">
+      <h2>Ny kundeseddel</h2>
+      <div id="kundeseddelKvittering" class="kvittering" role="status" hidden></div>
+      <div id="kundeseddelFejl" class="fejlboks" role="alert" hidden></div>
+
+      <form id="kundeseddelForm" novalidate>
+        <div class="raekke">
+          <div class="felt" data-felt="initialer">
+            <label for="initialer">Dine initialer</label>
+            <input id="initialer" name="initialer" maxlength="10" autocomplete="off">
+          </div>
+          <div class="felt" data-felt="kundeNavn">
+            <label for="kundeNavn">Kundens navn</label>
+            <input id="kundeNavn" name="kundeNavn" maxlength="100" autocomplete="off">
+          </div>
+          <div class="felt" data-felt="kundeTelefon">
+            <label for="kundeTelefon">Kundens telefonnummer</label>
+            <input id="kundeTelefon" name="kundeTelefon" type="tel" inputmode="tel" placeholder="12345678"
+              autocomplete="off">
+          </div>
+        </div>
+
+        <div class="felt" data-felt="varelinjer">
+          <div id="varer"></div>
+        </div>
+
+        <div class="knapper">
+          <button type="button" class="sekundaer" id="tilfoejVare">+ Tilføj vare</button>
+          <button type="submit" id="gemKundeseddel">Gem og send forespørgsel</button>
+        </div>
+      </form>
+
+      <template id="vareSkabelon">
+        <fieldset class="vare">
+          <legend>Vare <span class="vareNr">1</span></legend>
+          <div class="raekke">
+            <div class="felt" data-navn="kategori">
+              <label>Kategori</label>
+              <select name="kategori">
+                <option value="">Vælg kategori …</option>
+                <option value="loebesko">Løbesko</option>
+                <option value="loebetoej">Løbetøj</option>
+                <option value="tilbehoer">Tilbehør</option>
+              </select>
+            </div>
+            <div class="felt" data-navn="varenummer">
+              <label>Varenummer</label>
+              <input name="varenummer" maxlength="50" autocomplete="off">
+            </div>
+            <div class="felt" data-navn="varenavn">
+              <label>Varenavn</label>
+              <input name="varenavn" maxlength="150" autocomplete="off">
+            </div>
+            <div class="felt" data-navn="antal">
+              <label>Antal</label>
+              <input name="antal" type="number" min="1" step="1" value="1">
+            </div>
+          </div>
+          <div class="kategoriFelter"></div>
+          <div class="felt" data-navn="bemaerkning">
+            <label>Bemærkning (valgfri)</label>
+            <input name="bemaerkning" maxlength="500" placeholder="Fx link til varen på loeberen.dk"
+              autocomplete="off">
+          </div>
+          <button type="button" class="sekundaer fjernVare">Fjern vare</button>
+        </fieldset>
+      </template>
+    </section>
+
+    <section id="mineKundesedler">
+      <h2>Mine kundesedler</h2>
+      <div id="mineFejl" class="fejlboks" role="alert" hidden></div>
+      <div id="mineListe"><p class="diskret">Henter …</p></div>
+    </section>
+
+    <section id="indgaaendeForespoergsler">
+      <h2>Indgående forespørgsler</h2>
+      <p class="diskret">Varer fra de andre butikker, som stadig mangler et ja. Svar ja, hvis I kan sende varen.</p>
+      <div id="indgaaendeFejl" class="fejlboks" role="alert" hidden></div>
+      <div id="indgaaendeListe"><p class="diskret">Henter …</p></div>
+    </section>
+  </main>
+
+  <!-- US9: SMS til kunden (FR-021) -->
+  <dialog id="smsDialog">
+    <form method="dialog" id="smsForm">
+      <h2>SMS til kunden</h2>
+      <p id="smsIntro"></p>
+      <div id="smsValg">
+        <p><strong>Send standardbesked til kunden?</strong></p>
+        <div class="knapper">
+          <button type="button" id="smsJa">Ja, send standardbesked</button>
+          <button type="button" class="sekundaer" id="smsNej">Nej, ret teksten først</button>
+        </div>
+      </div>
+      <div id="smsRedigering" hidden>
+        <div class="felt">
+          <label for="smsTekst">Tekst til kunden</label>
+          <textarea id="smsTekst" rows="6" maxlength="640"></textarea>
+        </div>
+        <div class="knapper">
+          <button type="button" id="smsSend">Send SMS</button>
+        </div>
+      </div>
+      <div id="smsFejl" class="fejlboks" role="alert" hidden></div>
+      <div class="knapper">
+        <button type="button" class="sekundaer" id="smsLuk">Luk</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/butik.js"></script>
+</body>
+</html>
