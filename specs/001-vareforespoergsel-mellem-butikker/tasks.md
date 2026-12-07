@@ -19,8 +19,8 @@ en seedfil i `db/seeds/test/`. Ellers er det en unit-test af business-laget (res
   Swagger og validator, sms-simulator, frontend-server og testopsætning.
 - **Fase 3 og frem** er én fase pr. user story i prioriteret rækkefølge. Hver story bestemmer
   især, hvad brugeren kan i frontenden. Backend (business + presentation) bygges, så den understøtter det.
-- Der bruges ingen `[P]`-markering, fordi gruppen arbejder på én computer. Opgaverne laves i
-  rækkefølge.
+- Gruppen arbejder parallelt på hver sin user story (se *Parallelle muligheder*). Opgaverne inden for
+  én story laves i rækkefølge, så der bruges ingen `[P]`-markering.
 - Ansvarsfordelingen (navne) står i [plan.md](./plan.md#ansvarsfordeling), ikke her.
 
 ## Format: `[ID] [Story] Beskrivelse`
@@ -425,9 +425,26 @@ Business → presentation (controller + `routes.js`) → frontend → test.
 
 ## Parallelle muligheder
 
-Ingen. Gruppen arbejder på én computer, så opgaverne laves i rækkefølge, og der bruges ingen
-`[P]`-markering. Vil I senere dele arbejdet, kan US12–US15 laves samtidig med US4–US11, fordi de rører
-andre filer (`ledelse.*`, `noegletal*`, `import*`).
+Fase 1–2 laves i fællesskab (opgaverne fordeles internt). Derefter arbejder hver person på sine egne stories. Sporene følger kolonnen
+*Bygger videre på kode fra*, så en person som regel bygger videre på sin egen kode:
+
+| Spor | Stories (i rækkefølge) | SP | Kan starte, når |
+|---|---|---|---|
+| A: Opret | US1 → US2 → US3 → US4 | 12 | Fase 2 er færdig |
+| B: Svar og status | US5 → US6 → US7 → US16 | 10 | US1 er færdig (US7 kræver US2, US16 kræver US9 og US11) |
+| C: Modtagelse og SMS | US8 → US9 → US10 → US11 | 12 | US7 er færdig (US10 kræver også US6) |
+| D: Ledelse og data | US15 → US12 → US13 → US14 | 14 | Fase 2 er færdig (US12 kræver US1) |
+
+Mens et spor venter på en anden story, kan personen skrive storyens seedfil i `db/seeds/test/`, hjælpe
+på det spor, der blokerer, eller tage US15, som kun kræver fundamentet.
+
+**Arbejdsgang**:
+- Én branch pr. story, fx `us05-besvar`, oprettet fra en opdateret `main`.
+- Pull `main` ofte, især når en story, man bygger videre på, er merget.
+- PR til `main`, når storyens test er grøn. En fra et andet spor reviewer, så alle kender hele koden.
+- Filer, som flere spor udvider (`routes.js`, `kundeseddelService.js`, `butik.html`, `jobs.js`): tilføj
+  nye funktioner og ruter uden at omskrive de eksisterende, så merge-konflikter bliver små.
+- Navnene på sporene skrives i *Ansvarsfordeling* i [plan.md](./plan.md#ansvarsfordeling).
 
 ## Implementeringsstrategi
 
