@@ -1,59 +1,77 @@
 // PRÆSENTATIONSLAG: felter der passer til varens kategori (T050, US3, FR-006, FR-010c)
-// Løbesko og løbetøj: størrelse, køn og valgfri farve. Tilbehør: en fri note.
+// Løbesko og løbetøj: størrelse og køn som knapper, valgfri farve. Tilbehør: en fri note.
 // Listerne er de samme som i backend (business/varelinjeValidering.js).
 
 export const STOERRELSER_LOEBETOEJ = ['XS', 'S', 'M', 'L', 'XL'];
 export const STOERRELSER_LOEBESKO = [];
 for (let n = 4; n <= 15; n += 0.5) STOERRELSER_LOEBESKO.push(`US ${String(n).replace('.', ',')}`);
 
-const KOEN = [
+export const KOEN = [
   ['herre', 'Herre'],
   ['dame', 'Dame'],
   ['unisex', 'Unisex'],
 ];
 
-function felt(index, navn, etiket, kontrol) {
+// Felt-wrapper. data-navn bruges til at give feltet navnet varelinjer[i].<navn>, så fejl fra backend kan markeres.
+function felt(navn, etiket, kontrol, { valgfri = false, krav = false } = {}) {
   const div = document.createElement('div');
   div.className = 'felt';
-  div.dataset.felt = `varelinjer[${index}].${navn}`;
-  const label = document.createElement('label');
+  div.dataset.navn = navn;
+  const label = document.createElement('div');
+  label.className = 'etiket';
   label.textContent = etiket;
-  kontrol.name = navn;
+  if (krav) label.append(Object.assign(document.createElement('span'), { className: 'krav', textContent: ' *' }));
+  if (valgfri) label.append(Object.assign(document.createElement('span'), { className: 'valgfri', textContent: ' (valgfri)' }));
   div.append(label, kontrol);
   return div;
 }
 
-function vaelger(foerste, valg) {
-  const select = document.createElement('select');
-  select.append(new Option(foerste, ''));
-  for (const [vaerdi, tekst] of valg) select.append(new Option(tekst, vaerdi));
-  return select;
+// En række radioknapper, der ligner chips. Navnet skal være unikt pr. vare.
+function valggruppe(noegle, gruppenavn, valg) {
+  const gruppe = document.createElement('div');
+  gruppe.className = 'valggruppe';
+  gruppe.setAttribute('role', 'radiogroup');
+  for (const [vaerdi, tekst] of valg) {
+    const label = document.createElement('label');
+    label.className = 'valg';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = gruppenavn;
+    input.value = vaerdi;
+    input.dataset.noegle = noegle;
+    const span = document.createElement('span');
+    span.textContent = tekst;
+    label.append(input, span);
+    gruppe.append(label);
+  }
+  return gruppe;
 }
 
-function tekstfelt(maks, pladsholder = '') {
+function tekstfelt(noegle, maks, pladsholder = '') {
   const input = document.createElement('input');
   input.maxLength = maks;
   input.placeholder = pladsholder;
   input.autocomplete = 'off';
+  input.dataset.noegle = noegle;
   return input;
 }
 
 // Viser kun felterne for den valgte kategori. Alt andet fjernes, så der aldrig sendes en størrelse,
 // der ikke passer til kategorien (edge case om skift af kategori).
-export function visFelter(kategori, container, index) {
+export function visFelter(kategori, container, uid) {
   container.replaceChildren();
   if (kategori === 'loebesko' || kategori === 'loebetoej') {
-    const stoerrelser = kategori === 'loebesko' ? STOERRELSER_LOEBESKO : STOERRELSER_LOEBETOEJ;
-    const raekke = document.createElement('div');
-    raekke.className = 'raekke';
-    raekke.append(
-      felt(index, 'stoerrelse', kategori === 'loebesko' ? 'Størrelse (US)' : 'Størrelse',
-        vaelger('Vælg størrelse …', stoerrelser.map((s) => [s, s]))),
-      felt(index, 'koen', 'Køn', vaelger('Vælg køn …', KOEN)),
-      felt(index, 'farve', 'Farve (valgfri)', tekstfelt(50))
+    const sko = kategori === 'loebesko';
+    const stoerrelser = sko ? STOERRELSER_LOEBESKO : STOERRELSER_LOEBETOEJ;
+    container.append(
+      felt('stoerrelse', sko ? 'Størrelse (US)' : 'Størrelse',
+        valggruppe('stoerrelse', `str-${uid}`, stoerrelser.map((s) => [s, sko ? s.replace('US ', '') : s])), { krav: true }),
+      felt('koen', 'Køn', valggruppe('koen', `koen-${uid}`, KOEN), { krav: true }),
+      felt('farve', 'Farve', tekstfelt('farve', 50, 'Fx sort/hvid'), { valgfri: true })
     );
-    container.append(raekke);
   } else if (kategori === 'tilbehoer') {
-    container.append(felt(index, 'note', 'Note (valgfri)', tekstfelt(255, 'Fx farve eller "one size"')));
+    container.append(
+      felt('note', 'Note', tekstfelt('note', 255, 'Fx farve, størrelse eller "one size"'), { valgfri: true })
+    );
   }
 }

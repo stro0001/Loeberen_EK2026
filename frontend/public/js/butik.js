@@ -1,28 +1,40 @@
-// PRÆSENTATIONSLAG: butikssiden. Frontend taler kun med backend via /api (constitution 3.1).
-// T041 (US1) login/log ud · T047 (US2) ny kundeseddel · T051 (US3) kategorifelter · T060 (US4) flere varer
-// T057 (US5) indgående forespørgsler · T064 (US6) afgjorte forsvinder · T071 (US7) mine kundesedler og
-// notifikationer · T075 (US8) markér modtaget · T081 (US9) SMS-dialog · T085 (US10) alle SMS'er + prøv igen
+// PRÆSENTATIONSLAG: butikssiden (redesign). Frontend taler kun med backend via /api (constitution 3.1).
+// Én side med fem visninger, der skiftes med #adressen:
+//   #oversigt          forside med genveje og status (US7)
+//   #ny                ny kundeseddel: kunde én gang + én eller flere varer (US2, US3, US4)
+//   #udgaaende[/filter] jeres forespørgsler til de andre butikker (US7, US8, US9, US10)
+//   #indgaaende        de andre butikkers forespørgsler til jer (US5, US6)
+//   #sag/<id>[/<vare>] følg én vare fra kundeseddel til SMS (US7, US8, US9, US10)
+// Overskriften på alle kort er varenavnet – kunden står under.
 import { api, ApiFejl } from './api.js';
 import { visFelter } from './kategoriFelter.js';
+import { ikon } from './ikoner.js';
 
 const OPDATERING_MS = 20000; // research R11: synligt inden for 1 minut (SC-003, SC-004)
 
-const STATUS_TEKST = {
-  aaben: 'Åben',
-  afventer_modtagelse: 'Afventer modtagelse',
-  modtaget: 'Modtaget',
-  ikke_tilgaengelig: 'Ikke tilgængelig',
-  udloebet: 'Udløbet',
-};
 const KATEGORI_TEKST = { loebesko: 'Løbesko', loebetoej: 'Løbetøj', tilbehoer: 'Tilbehør' };
 const KOEN_TEKST = { herre: 'Herre', dame: 'Dame', unisex: 'Unisex' };
 const SMS_TYPE_TEKST = {
-  afhentning: 'Afhentning',
+  afhentning: 'Klar til afhentning',
   ikke_tilgaengelig: 'Varer der ikke kunne skaffes',
   afslag: 'Ingen varer kunne skaffes',
 };
+const FILTRE = [
+  ['aktive', 'Alle aktive'],
+  ['afventer', 'Afventer svar'],
+  ['paavej', 'På vej til jer'],
+  ['klar', 'Modtaget'],
+  ['afsluttet', 'Afsluttet'],
+];
 
-let session = null;
+const tilstand = {
+  session: null,
+  butikker: [],
+  kundesedler: [],
+  forespoergsler: [],
+  filter: 'aktive',
+  soeg: '',
+};
 
 // ---------- Hjælpere ----------
 
@@ -36,50 +48,188 @@ function el(tag, egenskaber = {}, ...boern) {
     else if (noegle.startsWith('on')) e.addEventListener(noegle.slice(2), vaerdi);
     else e.setAttribute(noegle, vaerdi === true ? '' : vaerdi);
   }
-  for (const barn of boern.flat()) if (barn !== null && barn !== undefined) e.append(barn);
+  for (const barn of boern.flat()) if (barn !== null && barn !== undefined && barn !== false) e.append(barn);
   return e;
 }
 
-const tidspunkt = (iso) => (iso ? new Date(iso).toLocaleString('da-DK', { dateStyle: 'short', timeStyle: 'short' }) : '');
-
-function statusMaerke(status) {
-  return el('span', { klasse: `status status-${status}`, tekst: STATUS_TEKST[status] || status });
+function indsaetIkoner(rod = document) {
+  rod.querySelectorAll('[data-ikon]').forEach((e) => {
+    if (e.querySelector('svg')) return;
+    const stoerrelse = e.classList.contains('hkort__ikon') ? 24 : e.classList.contains('dialog__ikon') ? 30 : 18;
+    e.prepend(ikon(e.dataset.ikon, stoerrelse));
+  });
 }
 
-function beskrivVare(v) {
-  const detaljer = [
-    KATEGORI_TEKST[v.kategori],
+const tidspunkt = (iso) => (iso ? new Date(iso).toLocaleString('da-DK', { dateStyle: 'short', timeStyle: 'short' }) : '');
+const dato = (iso) => new Date(iso).toLocaleDateString('da-DK', { day: 'numeric', month: 'short' });
+const klokken = (iso) => new Date(iso).toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit' });
+
+function siden(iso) {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 1) return 'lige nu';
+  if (min < 60) return `for ${min} min siden`;
+  const timer = Math.round(min / 60);
+  if (timer < 24) return `for ${timer} ${timer === 1 ? 'time' : 'timer'} siden`;
+  if (timer < 48) return `i går kl. ${klokken(iso)}`;
+  return dato(iso);
+}
+
+function fristTekst(iso) {
+  const dage = Math.ceil((new Date(iso) - Date.now()) / 86400000);
+  if (dage < 0) return 'fristen er udløbet';
+  if (dage === 0) return 'udløber i dag';
+  if (dage === 1) return 'udløber i morgen';
+  return `udløber om ${dage} dage`;
+}
+
+function detaljer(v, { kategori = true } = {}) {
+  return [
+    `Varenr. ${v.varenummer}`,
     v.stoerrelse,
     KOEN_TEKST[v.koen],
     v.farve,
     v.note,
-  ].filter(Boolean);
-  return `${v.antal > 1 ? `${v.antal} x ` : ''}${v.varenavn} (varenr. ${v.varenummer}) · ${detaljer.join(', ')}`;
+    kategori ? KATEGORI_TEKST[v.kategori] : null,
+    v.antal > 1 ? `${v.antal} stk.` : null,
+  ].filter(Boolean).join(' · ');
 }
+
+const fornavn = (navn) => (navn || '').trim().split(/\s+/)[0] || '';
+const initialer = (navn) => (navn || '').trim().split(/\s+/).slice(0, 2).map((d) => d[0]?.toUpperCase()).join('');
 
 function visFejlboks(boks, besked) {
   boks.textContent = besked;
   boks.hidden = !besked;
 }
 
-// ---------- US1: session og log ud ----------
+const andreButikker = () =>
+  tilstand.butikker.filter((b) => b.id !== tilstand.session.butik.id && b.kode !== tilstand.session.butik.kode);
+
+// ---------- Forløbet for én vare (de 5 trin) ----------
+// 1 oprettet · 2 sendt til butikkerne · 3 en butik har sagt ja · 4 modtaget · 5 kunden har fået SMS
+
+function forloeb(k, v) {
+  const andre = andreButikker().length;
+  const afhentningsSms = k.sms.find((s) => s.type === 'afhentning');
+  const smsSendt = Boolean(afhentningsSms?.sendt);
+  const ja = v.svar.find((s) => s.svar === 'ja');
+
+  switch (v.status) {
+    case 'aaben':
+      return {
+        gruppe: 'afventer', trin: 2, pille: 'afventer', tekst: 'Afventer svar',
+        fod: `${v.svar.length} af ${andre} butikker har svaret · ${fristTekst(k.frist)}`,
+      };
+    case 'afventer_modtagelse':
+      return {
+        gruppe: 'paavej', trin: 3, pille: 'paavej', tekst: `På vej fra ${v.afsenderButik?.navn ?? 'butik'}`,
+        fod: `Accepteret ${ja ? siden(ja.tidspunkt) : ''}`.trim(),
+        handling: 'Markér som modtaget, når varen er kommet',
+      };
+    case 'modtaget':
+      if (smsSendt) {
+        return { gruppe: 'afsluttet', trin: 5, pille: 'faerdig', tekst: 'Kunden har fået SMS', slut: true,
+          fod: `SMS sendt ${siden(afhentningsSms.sendt)}` };
+      }
+      return {
+        gruppe: 'klar', trin: 4, pille: 'klar', tekst: 'Modtaget',
+        fod: k.klarTilSms ? 'Klar til afhentning' : 'Venter på de andre varer på sedlen',
+        handling: k.klarTilSms ? 'Send SMS til kunden' : afhentningsSms ? 'SMS fejlede – prøv igen' : null,
+      };
+    case 'ikke_tilgaengelig':
+      return { gruppe: 'afsluttet', trin: 3, pille: 'ikke', tekst: 'Ikke fundet', graa: true,
+        fod: 'Ingen butik havde varen' };
+    case 'udloebet':
+    default:
+      return { gruppe: 'afsluttet', trin: 2, pille: 'ikke', tekst: 'Udløbet', graa: true,
+        fod: `Fristen udløb ${dato(k.frist)}` };
+  }
+}
+
+function fremdrift(trin, { slut = false, graa = false } = {}) {
+  const klasse = `fremdrift${slut ? ' fremdrift--slut' : ''}${graa ? ' fremdrift--graa' : ''}`;
+  return el('div', { klasse, role: 'img', 'aria-label': `Trin ${trin} af 5` },
+    [1, 2, 3, 4, 5].map((i) => el('span', { klasse: i <= trin ? 'fyldt' : '' })));
+}
+
+const pille = (klasse, tekst) => el('span', { klasse: `pille pille--${klasse}`, tekst });
+const vareIkon = (kategori) => el('span', { klasse: 'vkort__ikon' }, ikon(kategori, 22));
+
+// Alle varer fra jeres egne kundesedler, nyeste først
+function alleUdgaaende() {
+  return tilstand.kundesedler.flatMap((k) => k.varelinjer.map((v) => ({ k, v, f: forloeb(k, v) })));
+}
+
+function senesteAendring({ k, v }) {
+  const tider = [k.oprettet, ...v.svar.map((s) => s.tidspunkt), ...k.sms.map((s) => s.sendt || s.oprettet)];
+  return Math.max(...tider.filter(Boolean).map((t) => new Date(t).getTime()));
+}
+
+// Kort for én af jeres egne varer. Overskrift = varenavn.
+function udgaaendeKort({ k, v, f }) {
+  return el('a', { klasse: 'vkort', href: `#sag/${k.id}/${v.id}`, id: `vl-${v.id}` },
+    el('div', { klasse: 'vkort__top' },
+      vareIkon(v.kategori),
+      el('div', {},
+        el('h3', { klasse: 'vkort__navn', tekst: v.varenavn }),
+        el('div', { klasse: 'vkort__detaljer', tekst: detaljer(v) })),
+      el('span', { klasse: 'vkort__status' }, pille(f.pille, f.tekst))),
+    fremdrift(f.trin, f),
+    f.handling ? el('div', { klasse: 'vkort__handling' }, ikon('advarsel', 16), f.handling) : null,
+    el('div', { klasse: 'vkort__bund' },
+      ikon('person', 16),
+      el('div', {},
+        el('span', { klasse: 'vkort__kunde', tekst: k.kundeNavn || 'Anonymiseret kunde' }),
+        el('span', { klasse: 'vkort__fod', tekst: f.fod })),
+      el('span', { klasse: 'pil' }, ikon('vinkel', 18))));
+}
+
+function tomTilstand(titel, tekst) {
+  return el('div', { klasse: 'tom-tilstand' }, el('strong', { tekst: titel }), tekst);
+}
+
+// ---------- Start, session og log ud (US1) ----------
 
 async function start() {
   try {
-    session = await api('/auth/mig'); // 401 sender automatisk til login.html
+    tilstand.session = await api('/auth/mig'); // 401 sender automatisk til login.html
   } catch {
     return;
   }
-  if (session.rolle !== 'butik') {
+  if (tilstand.session.rolle !== 'butik') {
     location.href = 'login.html'; // kun butikker (FR-003)
     return;
   }
-  document.getElementById('butikNavn').textContent = `– ${session.butik.navn}`;
-  document.getElementById('brugerNavn').textContent = session.navn;
+  const { session } = tilstand;
+  document.getElementById('butikNavn').textContent = session.butik.navn;
+  const avatar = document.getElementById('brugerInitialer');
+  avatar.textContent = initialer(session.navn);
+  avatar.title = session.navn;
+  document.getElementById('klokkeIkon').append(ikon('klokke', 18));
+  const time = new Date().getHours();
+  const goddag = time < 10 ? 'God morgen' : time < 18 ? 'Hej' : 'God aften';
+  document.getElementById('hilsen').textContent = `${goddag} ${fornavn(session.navn)}`.trim();
+  document.getElementById('nyDato').textContent =
+    `${session.butik.navn} · ${new Date().toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  document.getElementById('kvButik').textContent = session.butik.navn;
+  indsaetIkoner();
+
+  try {
+    tilstand.butikker = await api('/butikker');
+  } catch {
+    tilstand.butikker = [];
+  }
+  document.getElementById('kvModtagere').textContent =
+    `Sendes automatisk til ${andreButikker().length || 'de andre'} butikker med notifikation`;
 
   tilfoejVare();
-  await opdaterAlt();
-  setInterval(opdaterAlt, OPDATERING_MS);
+  await hentData();
+  window.addEventListener('hashchange', vis);
+  vis();
+  setInterval(async () => {
+    await hentData();
+    if (aktuelVisning() !== 'ny') vis({ stille: true });
+  }, OPDATERING_MS);
 }
 
 document.getElementById('logUd').addEventListener('click', async () => {
@@ -90,250 +240,471 @@ document.getElementById('logUd').addEventListener('click', async () => {
   }
 });
 
-async function opdaterAlt() {
-  await Promise.all([hentMineKundesedler(), hentIndgaaende(), hentNotifikationer()]);
+async function hentData() {
+  const [kundesedler, forespoergsler] = await Promise.allSettled([
+    api('/kundesedler'),
+    api('/forespoergsler'),
+    hentNotifikationer(),
+  ]);
+  if (kundesedler.status === 'fulfilled') tilstand.kundesedler = kundesedler.value;
+  visFejlboks(document.getElementById('udgaaendeFejl'), kundesedler.status === 'rejected' ? kundesedler.reason.message : '');
+  if (forespoergsler.status === 'fulfilled') tilstand.forespoergsler = forespoergsler.value;
+  visFejlboks(document.getElementById('indgaaendeFejl'), forespoergsler.status === 'rejected' ? forespoergsler.reason.message : '');
+  opdaterTaellere();
+  tilbydSms();
 }
 
-// ---------- US2, US3, US4: ny kundeseddel ----------
+// ---------- Navigation ----------
 
-const kundeseddelForm = document.getElementById('kundeseddelForm');
-const kundeseddelFejl = document.getElementById('kundeseddelFejl');
-const kundeseddelKvittering = document.getElementById('kundeseddelKvittering');
-const vareContainer = document.getElementById('varer');
-const vareSkabelon = document.getElementById('vareSkabelon');
-const gemKnap = document.getElementById('gemKundeseddel');
+const aktuelVisning = () => location.hash.slice(1).split('/')[0] || 'oversigt';
+let fremhaevId = null;
 
-// Giver hver vare sit nummer og sine feltnavne (varelinjer[i].felt), så fejl fra backend kan markeres
-function nummererVarer() {
-  const varer = [...vareContainer.querySelectorAll('fieldset.vare')];
-  varer.forEach((fieldset, i) => {
-    fieldset.querySelector('.vareNr').textContent = i + 1;
-    fieldset.querySelectorAll('.felt[data-navn]').forEach((f) => {
-      f.dataset.felt = `varelinjer[${i}].${f.dataset.navn}`;
-    });
-    fieldset.querySelectorAll('.kategoriFelter .felt').forEach((f) => {
-      f.dataset.felt = f.dataset.felt.replace(/^varelinjer\[\d+\]/, `varelinjer[${i}]`);
-    });
-    fieldset.dataset.index = i;
+function vis({ stille = false } = {}) {
+  const [visning, a, b] = location.hash.slice(1).split('/');
+  const navn = ['oversigt', 'ny', 'udgaaende', 'indgaaende', 'sag'].includes(visning) ? visning : 'oversigt';
+
+  if (!stille && svarDialog.open) svarDialog.close(); // et svar hører til den side, det blev åbnet fra
+  document.querySelectorAll('[data-visning]').forEach((s) => { s.hidden = s.dataset.visning !== navn; });
+  document.querySelectorAll('.nav a').forEach((link) => {
+    link.classList.toggle('aktiv', link.dataset.side === (navn === 'sag' ? 'udgaaende' : navn));
   });
-  // US4: der kan ikke gemmes uden varer
-  gemKnap.disabled = varer.length === 0;
-}
 
-function tilfoejVare() {
-  const fieldset = vareSkabelon.content.firstElementChild.cloneNode(true);
-  const kategori = fieldset.querySelector('select[name="kategori"]');
-  // US3: kategorien vælges først, og felterne skifter med den (felterne nulstilles ved skift)
-  kategori.addEventListener('change', () => {
-    visFelter(kategori.value, fieldset.querySelector('.kategoriFelter'), Number(fieldset.dataset.index));
-  });
-  fieldset.querySelector('.fjernVare').addEventListener('click', () => {
-    fieldset.remove();
-    nummererVarer();
-  });
-  vareContainer.append(fieldset);
-  nummererVarer();
-}
+  if (navn === 'oversigt') visOversigt();
+  if (navn === 'ny' && !stille) visNy();
+  if (navn === 'udgaaende') {
+    if (a && FILTRE.some(([f]) => f === a)) tilstand.filter = a;
+    visUdgaaende();
+  }
+  if (navn === 'indgaaende') visIndgaaende();
+  if (navn === 'sag') visSag(Number(a), b ? Number(b) : null);
 
-document.getElementById('tilfoejVare').addEventListener('click', tilfoejVare);
-
-function nulstilFormularFejl(form, fejlboks) {
-  fejlboks.hidden = true;
-  fejlboks.replaceChildren();
-  form.querySelectorAll('.felt').forEach((felt) => {
-    felt.classList.remove('fejl');
-    felt.querySelector(':scope > .feltfejl')?.remove();
-  });
-}
-
-// Viser hovedbeskeden og markerer hvert felt, backend siger mangler
-function visFormularFejl(form, fejlboks, besked, felter = []) {
-  fejlboks.replaceChildren(document.createTextNode(besked));
-  const umarkerede = [];
-  for (const { felt, besked: feltBesked } of felter) {
-    const element = form.querySelector(`[data-felt="${CSS.escape(felt)}"]`);
-    if (!element) {
-      umarkerede.push(feltBesked);
-      continue;
+  if (!stille) window.scrollTo({ top: 0 });
+  if (fremhaevId) {
+    const maal = document.getElementById(fremhaevId);
+    fremhaevId = null;
+    if (maal) {
+      maal.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      maal.classList.add('fremhaevet');
     }
-    if (element.classList.contains('fejl')) continue; // én besked pr. felt
-    element.classList.add('fejl');
-    element.append(el('div', { klasse: 'feltfejl', tekst: feltBesked }));
   }
-  if (umarkerede.length) fejlboks.append(el('ul', {}, umarkerede.map((b) => el('li', { tekst: b }))));
-  fejlboks.hidden = false;
-  fejlboks.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-// Læser én vare. Tomme valgfrie felter sendes ikke.
-function laesVare(fieldset) {
-  const vare = {};
-  fieldset.querySelectorAll('input[name], select[name], textarea[name]').forEach((felt) => {
-    const vaerdi = felt.value.trim();
-    if (vaerdi === '') return;
-    vare[felt.name] = felt.name === 'antal' ? Number(vaerdi) : vaerdi;
-  });
-  return vare;
-}
+function opdaterTaellere() {
+  const udg = alleUdgaaende();
+  const aktive = udg.filter(({ f }) => f.gruppe !== 'afsluttet').length;
+  const ubesvarede = tilstand.forespoergsler.flatMap((f) => f.varelinjer).filter((v) => !v.svar.length).length;
 
-function laesKundeseddel() {
-  return {
-    initialer: kundeseddelForm.initialer.value.trim(),
-    kundeNavn: kundeseddelForm.kundeNavn.value.trim(),
-    kundeTelefon: kundeseddelForm.kundeTelefon.value.replace(/\s/g, ''),
-    varelinjer: [...vareContainer.querySelectorAll('fieldset.vare')].map(laesVare),
+  const saet = (id, tekst) => {
+    const e = document.getElementById(id);
+    e.textContent = tekst;
+    e.hidden = !tekst;
   };
+  saet('navUdgaaende', aktive ? String(aktive) : '');
+  saet('navIndgaaende', ubesvarede ? String(ubesvarede) : '');
+  saet('hkUdgaaende', aktive ? `${aktive} i gang` : '');
+  saet('hkIndgaaende', ubesvarede ? `${ubesvarede} venter på svar` : '');
 }
 
-kundeseddelForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  nulstilFormularFejl(kundeseddelForm, kundeseddelFejl);
-  kundeseddelKvittering.hidden = true;
+// ---------- Oversigt ----------
 
-  gemKnap.disabled = true;
-  try {
-    const kundeseddel = await api('/kundesedler', { metode: 'POST', data: laesKundeseddel() });
-    const antal = kundeseddel.varelinjer.length;
-    kundeseddelKvittering.textContent =
-      `Kundesedlen er gemt (${kundeseddel.oprettendeButik.navn}, ${kundeseddel.initialer}, ` +
-      `${tidspunkt(kundeseddel.oprettet)}). Forespørgslen på ${antal === 1 ? '1 vare' : `${antal} varer`} ` +
-      'er sendt til de andre butikker.';
-    kundeseddelKvittering.hidden = false;
+function visOversigt() {
+  const udg = alleUdgaaende();
+  const antal = (gruppe) => udg.filter(({ f }) => f.gruppe === gruppe).length;
+  const ubesvarede = tilstand.forespoergsler.flatMap((f) => f.varelinjer).filter((v) => !v.svar.length).length;
 
-    const initialer = kundeseddelForm.initialer.value; // medarbejderen er den samme
-    kundeseddelForm.reset();
-    kundeseddelForm.initialer.value = initialer;
-    vareContainer.replaceChildren();
-    tilfoejVare();
-    hentMineKundesedler();
-  } catch (fejl) {
-    visFormularFejl(kundeseddelForm, kundeseddelFejl, fejl.message, fejl instanceof ApiFejl ? fejl.felter : []);
-  } finally {
-    nummererVarer();
-  }
+  const felt = (href, ikonNavn, tal, navn, fremhaev = false) =>
+    el('a', { klasse: `statusfelt${fremhaev ? ' statusfelt--fremhaev' : ''}`, href },
+      el('div', { klasse: 'statusfelt__top' },
+        el('span', { klasse: 'statusfelt__ikon' }, ikon(ikonNavn, 18)),
+        el('span', { klasse: 'statusfelt__tal', tekst: String(tal) })),
+      el('span', { klasse: 'statusfelt__navn', tekst: navn }));
+
+  document.getElementById('statusfelter').replaceChildren(
+    felt('#indgaaende', 'bakke', ubesvarede, 'Indgående – venter på jer', ubesvarede > 0),
+    felt('#udgaaende/afventer', 'ur', antal('afventer'), 'Afventer svar'),
+    felt('#udgaaende/paavej', 'lastbil', antal('paavej'), 'På vej til jer'),
+    felt('#udgaaende/klar', 'pose', antal('klar'), 'Modtaget – klar til kunden'),
+  );
+
+  const seneste = udg
+    .filter(({ f }) => f.gruppe !== 'afsluttet')
+    .sort((x, y) => senesteAendring(y) - senesteAendring(x))
+    .slice(0, 6);
+  document.getElementById('senesteListe').replaceChildren(
+    ...(seneste.length
+      ? seneste.map(udgaaendeKort)
+      : [tomTilstand('Ingen aktive forespørgsler', 'Opret en kundeseddel, når en kunde mangler en vare.')])
+  );
+}
+
+// ---------- Udgående (jeres forespørgsler) ----------
+
+const soegefelt = document.getElementById('udgaaendeSoeg');
+soegefelt.setAttribute('aria-label', 'Søg i udgående');
+soegefelt.addEventListener('input', () => {
+  tilstand.soeg = soegefelt.value.trim().toLowerCase();
+  visUdgaaende();
 });
 
-// ---------- US7, US8, US9, US10: mine kundesedler ----------
+function visUdgaaende() {
+  const udg = alleUdgaaende().sort((x, y) => senesteAendring(y) - senesteAendring(x));
+  const iFilter = (filter, { f }) => (filter === 'aktive' ? f.gruppe !== 'afsluttet' : f.gruppe === filter);
 
-const mineListe = document.getElementById('mineListe');
-const mineFejl = document.getElementById('mineFejl');
-const tilbudtSms = new Set(); // kundesedler, hvor SMS-dialogen allerede er vist
-
-function statusTekst(v) {
-  if (v.status === 'afventer_modtagelse' && v.afsenderButik) {
-    return `Afventer modtagelse fra ${v.afsenderButik.navn}`;
-  }
-  return STATUS_TEKST[v.status];
-}
-
-function vareRaekkeEgen(v) {
-  const jaSvar = v.svar.find((s) => s.svar === 'ja');
-  const info = el('div', {},
-    el('div', { tekst: beskrivVare(v) }),
-    jaSvar?.kommentar ? el('div', { klasse: 'diskret', tekst: `Kommentar fra ${jaSvar.butik.navn}: ${jaSvar.kommentar}` }) : null,
-    v.svar.length
-      ? el('div', {
-          klasse: 'diskret',
-          tekst: `Svar: ${v.svar.map((s) => `${s.butik.navn} ${s.svar} (${tidspunkt(s.tidspunkt)})`).join(', ')}`,
-        })
-      : null
+  document.getElementById('udgaaendeFiltre').replaceChildren(
+    ...FILTRE.map(([filter, tekst]) =>
+      el('button', {
+        type: 'button',
+        klasse: `chip${tilstand.filter === filter ? ' aktiv' : ''}`,
+        onclick: () => { location.hash = `#udgaaende/${filter}`; },
+      }, tekst, el('span', { klasse: 'antal', tekst: String(udg.filter((u) => iFilter(filter, u)).length) })))
   );
-  const handlinger = el('div', { klasse: 'handlinger' },
-    el('span', { klasse: `status status-${v.status}`, tekst: statusTekst(v) }),
-    // US8: kun varer, der afventer modtagelse, kan markeres som modtaget
-    v.status === 'afventer_modtagelse'
-      ? el('button', { type: 'button', tekst: 'Markér modtaget', onclick: () => markerModtaget(v.id) })
-      : null
-  );
-  return el('div', { klasse: 'vare-raekke' }, info, handlinger);
-}
 
-function smsListe(kundeseddel) {
-  if (!kundeseddel.sms.length) return null;
-  return el('ul', { klasse: 'sms-liste' },
-    kundeseddel.sms.map((s) =>
-      el('li', {},
-        el('strong', { tekst: `SMS – ${SMS_TYPE_TEKST[s.type]}: ` }),
-        s.sendt
-          ? el('span', { tekst: `sendt ${tidspunkt(s.sendt)}` })
-          : el('span', { klasse: 'sms-fejl', tekst: `ikke sendt (${s.fejl || 'ukendt fejl'}) ` }),
-        !s.sendt ? el('button', { type: 'button', klasse: 'sekundaer', tekst: 'Prøv igen', onclick: () => gensendSms(s.id) }) : null,
-        el('div', { klasse: 'diskret', tekst: s.tekst })
-      )
-    )
+  const soeg = tilstand.soeg;
+  const vist = udg
+    .filter((u) => iFilter(tilstand.filter, u))
+    .filter(({ k, v }) => !soeg ||
+      [v.varenavn, v.varenummer, k.kundeNavn, k.kundeTelefon].some((t) => t?.toLowerCase().includes(soeg)));
+
+  document.getElementById('udgaaendeListe').replaceChildren(
+    ...(vist.length
+      ? vist.map(udgaaendeKort)
+      : [soeg
+          ? tomTilstand('Ingen varer matcher søgningen', 'Prøv et andet varenavn, varenummer eller kundenavn.')
+          : tomTilstand('Ingen varer her', 'Der er ingen varer med denne status lige nu.')])
   );
 }
 
-function kundeseddelKort(k) {
-  return el('article', { klasse: 'kundeseddel', id: `ks-${k.id}` },
-    el('h3', { tekst: `${k.kundeNavn || 'Anonymiseret kunde'}${k.kundeTelefon ? ` · ${k.kundeTelefon}` : ''}` }),
-    el('div', {
-      klasse: 'diskret',
-      tekst: `Oprettet ${tidspunkt(k.oprettet)} af ${k.initialer} · frist ${tidspunkt(k.frist)}` +
-        (k.afsluttet ? ` · afsluttet ${tidspunkt(k.afsluttet)}` : ''),
-    }),
-    k.varelinjer.map(vareRaekkeEgen),
-    k.klarTilSms
-      ? el('div', { klasse: 'handlinger' },
-          el('button', { type: 'button', tekst: 'Send SMS til kunden', onclick: () => aabnSmsDialog(k) }))
-      : null,
-    smsListe(k)
-  );
+// ---------- Indgående (de andre butikkers forespørgsler) ----------
+
+function indgaaendeKort(f, v) {
+  const egetSvar = v.svar[0];
+  const ny = Date.now() - new Date(f.oprettet) < 86400000;
+  return el('article', { klasse: `vkort${egetSvar ? ' vkort--daempet' : ''}`, id: `fs-${f.kundeseddelId}-${v.id}`, 'data-seddel': f.kundeseddelId },
+    el('div', { klasse: 'vkort__top' },
+      vareIkon(v.kategori),
+      el('div', {},
+        el('h3', { klasse: 'vkort__navn', tekst: v.varenavn }),
+        el('div', { klasse: 'vkort__detaljer', tekst: detaljer(v) })),
+      el('span', { klasse: 'vkort__status' },
+        egetSvar ? pille('ikke', 'I sagde nej') : ny ? pille('ny', 'Ny') : pille('afventer', 'Venter'))),
+    v.bemaerkning ? el('div', { klasse: 'vkort__citat', tekst: `“${v.bemaerkning}”` }) : null,
+    egetSvar?.kommentar ? el('div', { klasse: 'vkort__citat', tekst: `Jeres kommentar: ${egetSvar.kommentar}` }) : null,
+    el('div', { klasse: 'vkort__bund' },
+      ikon('lastbil', 16),
+      el('div', {},
+        el('span', { klasse: 'vkort__kunde', tekst: `Fra ${f.oprettendeButik.navn}` }),
+        el('span', { klasse: 'vkort__fod', tekst: `${f.initialer} · ${siden(f.oprettet)} · ${fristTekst(f.frist)}` }))),
+    egetSvar
+      ? null
+      : el('div', { klasse: 'vkort__knapper' },
+          el('button', { type: 'button', klasse: 'knap knap--kant', tekst: 'Nej', onclick: () => aabnSvar(f, v, 'nej') }),
+          el('button', { type: 'button', klasse: 'knap knap--sort', onclick: () => aabnSvar(f, v, 'ja') },
+            ikon('flueben', 16), 'Ja, vi har den')));
 }
 
-let senesteKundesedler = [];
+function visIndgaaende() {
+  // Kun åbne varer: en vare med ja forsvinder, og en forespørgsel uden åbne varer vises ikke (FR-014, FR-016)
+  const alle = tilstand.forespoergsler.flatMap((f) => f.varelinjer.map((v) => ({ f, v })));
+  const ubesvarede = alle.filter(({ v }) => !v.svar.length);
+  const besvarede = alle.filter(({ v }) => v.svar.length);
 
-async function hentMineKundesedler() {
+  document.getElementById('indgaaendeListe').replaceChildren(
+    ...(ubesvarede.length
+      ? ubesvarede.map(({ f, v }) => indgaaendeKort(f, v))
+      : [tomTilstand('Ingen forespørgsler venter på jer', 'Når en anden butik leder efter en vare, dukker den op her.')])
+  );
+  document.getElementById('besvaretBlok').hidden = !besvarede.length;
+  document.getElementById('besvaretListe').replaceChildren(...besvarede.map(({ f, v }) => indgaaendeKort(f, v)));
+}
+
+// Svar-dialog (US5)
+const svarDialog = document.getElementById('svarDialog');
+const svarForm = document.getElementById('svarForm');
+const svarFejl = document.getElementById('svarFejl');
+let svarVare = null;
+
+function opdaterSvarInfo() {
+  const valg = svarForm.svar.value;
+  const fra = svarVare?.f.oprettendeButik.navn;
+  const info = document.getElementById('svarInfo');
+  info.replaceChildren(ikon(valg === 'ja' ? 'lastbil' : 'advarsel', 18), el('span', {
+    tekst: valg === 'ja'
+      ? `Når I svarer ja, forsvinder varen hos alle andre butikker, og ${fra} får besked. I sender varen til ${fra}.`
+      : `${fra} kan stadig få varen fra en af de andre butikker.`,
+  }));
+}
+
+function aabnSvar(f, v, valg) {
+  svarVare = { f, v };
+  document.getElementById('svarTitel').textContent = `Svar til ${f.oprettendeButik.navn}`;
+  document.getElementById('svarVare').replaceChildren(
+    vareIkon(v.kategori),
+    el('div', {}, el('strong', { tekst: v.varenavn }), el('div', { klasse: 'diskret', tekst: detaljer(v) })));
+  svarForm.reset();
+  svarForm.querySelector(`input[value="${valg}"]`).checked = true;
+  opdaterSvarInfo();
+  visFejlboks(svarFejl, '');
+  svarDialog.showModal();
+}
+
+svarForm.addEventListener('change', opdaterSvarInfo);
+document.getElementById('svarAnnuller').addEventListener('click', () => svarDialog.close());
+svarForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const svar = svarForm.svar.value;
+  const kommentar = document.getElementById('svarKommentar').value.trim();
+  const knap = document.getElementById('svarSend');
+  knap.disabled = true;
   try {
-    senesteKundesedler = await api('/kundesedler');
-    visFejlboks(mineFejl, '');
-    mineListe.replaceChildren(
-      ...(senesteKundesedler.length
-        ? senesteKundesedler.map(kundeseddelKort)
-        : [el('p', { klasse: 'diskret', tekst: 'Ingen kundesedler endnu.' })])
-    );
-    // US9: dialogen åbnes automatisk én gang, når en kundeseddel bliver klar
-    const klar = senesteKundesedler.find((k) => k.klarTilSms && !tilbudtSms.has(k.id));
-    if (klar && !smsDialog.open) aabnSmsDialog(klar);
+    await api(`/varelinjer/${svarVare.v.id}/svar`, {
+      metode: 'POST',
+      data: kommentar ? { svar, kommentar } : { svar },
+    });
+    svarDialog.close();
   } catch (fejl) {
-    visFejlboks(mineFejl, fejl.message);
+    // Fx 409: en anden butik nåede at svare ja først. Varen forsvinder ved genindlæsning.
+    visFejlboks(svarFejl, fejl.message);
+  } finally {
+    knap.disabled = false;
   }
+  await hentData();
+  if (aktuelVisning() === 'indgaaende') visIndgaaende();
+});
+
+// ---------- Sag: følg én vare fra start til slut ----------
+
+function tidslinjePunkt(klasse, ikonNavn, titel, tekst, citat) {
+  return el('li', { klasse },
+    el('span', { klasse: 'tl-prik' }, ikon(ikonNavn, 16)),
+    el('div', {},
+      el('div', { klasse: 'tl-titel', tekst: titel }),
+      tekst ? el('div', { klasse: 'tl-tekst', tekst }) : null,
+      citat ? el('div', { klasse: 'tl-citat', tekst: `“${citat}”` }) : null));
+}
+
+function tidslinje(k, v) {
+  const andre = andreButikker().length;
+  const egen = tilstand.session.butik.navn;
+  const ja = v.svar.find((s) => s.svar === 'ja');
+  const afgjortUden = v.status === 'ikke_tilgaengelig' || v.status === 'udloebet';
+  const punkter = [];
+
+  // 1: kundesedlen er oprettet
+  punkter.push(tidslinjePunkt('faerdig', 'seddel', 'Kundeseddel oprettet',
+    `${k.oprettendeButik.navn} · ${k.initialer} · ${tidspunkt(k.oprettet)}`));
+
+  // 2: sendt til de andre butikker
+  if (v.status === 'aaben') {
+    punkter.push(tidslinjePunkt('aktuel', 'send', `Sendt til ${andre} butikker`,
+      `${v.svar.length} af ${andre} har svaret – venter på et ja · frist ${tidspunkt(k.frist)}`));
+  } else {
+    punkter.push(tidslinjePunkt('faerdig', 'send', `Sendt til ${andre} butikker`, `${v.svar.length} af ${andre} svarede`));
+  }
+
+  // 3: en butik siger ja (eller ingen gør)
+  if (v.afsenderButik) {
+    punkter.push(tidslinjePunkt('faerdig', 'flueben', `Accepteret af ${v.afsenderButik.navn}`,
+      ja ? tidspunkt(ja.tidspunkt) : '', ja?.kommentar));
+  } else if (v.status === 'ikke_tilgaengelig') {
+    punkter.push(tidslinjePunkt('stop', 'kryds', 'Ingen butik havde varen', `Alle ${andre} butikker svarede nej`));
+  } else if (v.status === 'udloebet') {
+    punkter.push(tidslinjePunkt('stop', 'ur', 'Fristen udløb', `Ingen butik svarede ja inden ${tidspunkt(k.frist)}`));
+  } else {
+    punkter.push(tidslinjePunkt('kommende', 'flueben', 'En butik siger ja', 'Varen sendes fra den første butik, der svarer ja'));
+  }
+
+  // 4: på vej / modtaget i butikken
+  if (!afgjortUden) {
+    if (v.status === 'afventer_modtagelse') {
+      punkter.push(tidslinjePunkt('aktuel', 'lastbil', `På vej til ${egen}`, 'Tryk “Markér som modtaget”, når varen er kommet'));
+    } else if (v.status === 'modtaget') {
+      punkter.push(tidslinjePunkt('faerdig', 'pose', `Modtaget i ${egen}`, null));
+    } else {
+      punkter.push(tidslinjePunkt('kommende', 'lastbil', `Sendes til ${egen}`, null));
+    }
+  }
+
+  // 5: kunden får besked
+  const relevantSms = k.sms.filter((s) =>
+    afgjortUden ? s.type === 'ikke_tilgaengelig' || s.type === 'afslag' : s.type === 'afhentning');
+  const sendt = relevantSms.find((s) => s.sendt);
+  const fejlet = relevantSms.find((s) => !s.sendt);
+  const titel = afgjortUden ? 'Kunden får besked' : 'Kunden har fået SMS';
+  if (sendt) {
+    punkter.push(tidslinjePunkt('faerdig', 'besked', afgjortUden ? 'Kunden har fået besked' : titel, `SMS sendt ${tidspunkt(sendt.sendt)}`));
+  } else if (fejlet) {
+    punkter.push(tidslinjePunkt('aktuel', 'advarsel', titel, 'SMS’en blev ikke sendt – prøv igen nedenfor'));
+  } else if (v.status === 'modtaget' && k.klarTilSms) {
+    punkter.push(tidslinjePunkt('aktuel', 'besked', 'Send SMS til kunden', 'Alle varer på sedlen er afgjort'));
+  } else if (v.status === 'modtaget' || afgjortUden) {
+    punkter.push(tidslinjePunkt('kommende', 'besked', titel, 'Sendes, når alle varer på sedlen er afgjort'));
+  } else {
+    punkter.push(tidslinjePunkt('kommende', 'besked', 'Kunden får SMS', 'Når varen er modtaget'));
+  }
+
+  return el('ol', { klasse: 'tidslinje' }, punkter);
+}
+
+function svarFraButikker(v) {
+  const andre = andreButikker();
+  const besvaret = v.svar.length;
+  const raekker = andre.map((b) => {
+    const s = v.svar.find((x) => x.butik?.id === b.id);
+    let klasse = '';
+    let ikonNavn = 'ur';
+    let tekst;
+    if (s?.svar === 'ja') {
+      klasse = 'svar-ja'; ikonNavn = 'flueben';
+      tekst = `Ja${s.kommentar ? ` – ${s.kommentar}` : ''} · ${tidspunkt(s.tidspunkt)}`;
+    } else if (s?.svar === 'nej') {
+      klasse = 'svar-nej'; ikonNavn = 'kryds';
+      tekst = `Nej · ${tidspunkt(s.tidspunkt)}`;
+    } else if (v.afsenderButik) {
+      tekst = `Lukket – løst af ${v.afsenderButik.navn}`;
+    } else if (v.status === 'aaben') {
+      tekst = 'Venter på svar';
+    } else {
+      tekst = 'Svarede ikke';
+    }
+    return el('li', { klasse }, el('span', { klasse: 'svar-ikon' }, ikon(ikonNavn, 14)),
+      el('span', { klasse: 'butiknavn', tekst: b.navn }), el('span', { klasse: 'svartekst', tekst }));
+  });
+  return el('div', { klasse: 'kort' },
+    el('h2', { klasse: 'kort__titel' }, 'Svar fra butikkerne',
+      el('span', { klasse: 'hoejre', tekst: `${besvaret} af ${andre.length} har svaret` })),
+    el('ul', { klasse: 'svarliste' }, raekker));
+}
+
+function kundeseddelInfo(k, v) {
+  const raekke = (navn, vaerdi) => (vaerdi ? el('tr', {}, el('th', { tekst: navn }), el('td', { tekst: vaerdi })) : null);
+  return el('div', { klasse: 'kort' },
+    el('h2', { klasse: 'kort__titel' }, ikon('person', 18), 'Kundeseddel',
+      el('span', { klasse: 'hoejre', tekst: `#${k.id}` })),
+    el('table', { klasse: 'info-tabel' }, el('tbody', {},
+      raekke('Kunde', k.kundeNavn || 'Anonymiseret'),
+      raekke('Telefon', k.kundeTelefon),
+      raekke('Oprettet af', `${k.initialer} · ${k.oprettendeButik.navn}`),
+      raekke('Oprettet', tidspunkt(k.oprettet)),
+      raekke('Frist', tidspunkt(k.frist)),
+      raekke('Afsluttet', k.afsluttet ? tidspunkt(k.afsluttet) : null))),
+    k.varelinjer.length > 1
+      ? el('div', { style: 'margin-top:18px' },
+          el('div', { klasse: 'etiket', tekst: `Alle ${k.varelinjer.length} varer på sedlen` }),
+          el('ul', { klasse: 'soeskende' }, k.varelinjer.map((s) => {
+            const f = forloeb(k, s);
+            return el('li', {}, el('a', { href: `#sag/${k.id}/${s.id}`, klasse: s.id === v.id ? 'denne' : '' },
+              ikon(s.kategori, 16), el('span', { tekst: s.varenavn }), pille(f.pille, f.tekst)));
+          })))
+      : null);
+}
+
+function smsKort(k) {
+  if (!k.sms.length) return null;
+  return el('div', { klasse: 'kort' },
+    el('h2', { klasse: 'kort__titel' }, ikon('besked', 18), 'SMS til kunden'),
+    el('ul', { klasse: 'sms-liste' }, k.sms.map((s) =>
+      el('li', {},
+        el('strong', { tekst: SMS_TYPE_TEKST[s.type] || s.type }),
+        s.sendt
+          ? el('span', { klasse: 'diskret', tekst: ` · sendt ${tidspunkt(s.sendt)}` })
+          : el('span', { klasse: 'sms-fejl', tekst: ` · ikke sendt (${s.fejl || 'ukendt fejl'}) ` }),
+        !s.sendt ? el('button', { type: 'button', klasse: 'knap knap--kant knap--lille', tekst: 'Prøv igen', onclick: () => gensendSms(s.id) }) : null,
+        el('div', { klasse: 'sms-boble', tekst: s.tekst })))));
+}
+
+async function visSag(kundeseddelId, vareId) {
+  const indhold = document.getElementById('sagIndhold');
+  let k = tilstand.kundesedler.find((x) => x.id === kundeseddelId);
+  if (!k) {
+    try {
+      k = await api(`/kundesedler/${kundeseddelId}`);
+    } catch {
+      indhold.replaceChildren(tomTilstand('Kundesedlen findes ikke', 'Den er måske slettet eller tilhører en anden butik.'));
+      return;
+    }
+  }
+  const v = k.varelinjer.find((x) => x.id === vareId) || k.varelinjer[0];
+  const f = forloeb(k, v);
+
+  const handling = v.status === 'afventer_modtagelse'
+    ? el('div', { klasse: 'handlingsbar' },
+        el('p', {}, el('strong', { tekst: `Er ${v.varenavn} kommet fra ${v.afsenderButik?.navn}?` })),
+        el('button', { type: 'button', klasse: 'knap knap--roed', onclick: () => markerModtaget(v.id) },
+          ikon('flueben', 18), 'Markér som modtaget'))
+    : k.klarTilSms
+      ? el('div', { klasse: 'handlingsbar' },
+          el('p', {}, el('strong', { tekst: 'Alle varer på sedlen er afgjort.' }), ' Giv kunden besked.'),
+          el('button', { type: 'button', klasse: 'knap knap--roed', onclick: () => aabnSmsDialog(k) },
+            ikon('besked', 18), 'Send SMS til kunden'))
+      : null;
+
+  indhold.replaceChildren(
+    el('div', { klasse: 'sag-hoved' },
+      vareIkon(v.kategori),
+      el('div', { style: 'flex:1;min-width:0' },
+        el('h1', { klasse: 'display', tekst: v.varenavn }),
+        el('div', { klasse: 'sag-hoved__meta' },
+          el('span', { tekst: detaljer(v) }),
+          pille(f.pille, f.tekst),
+          el('span', { klasse: 'sag-hoved__nr', tekst: `Kundeseddel #${k.id}` })),
+        v.bemaerkning ? el('div', { klasse: 'tl-citat', style: 'margin-top:12px', tekst: v.bemaerkning }) : null)),
+    el('div', { klasse: 'sag-layout' },
+      el('div', {},
+        el('div', { klasse: 'kort' },
+          el('h2', { klasse: 'kort__titel' }, 'Hvor er varen?'),
+          tidslinje(k, v)),
+        svarFraButikker(v)),
+      el('div', {}, kundeseddelInfo(k, v), smsKort(k))),
+    ...(handling ? [handling] : []));
 }
 
 async function markerModtaget(varelinjeId) {
   try {
     await api(`/varelinjer/${varelinjeId}/modtaget`, { metode: 'POST' });
   } catch (fejl) {
-    visFejlboks(mineFejl, fejl.message);
+    alert(fejl.message);
   }
-  await hentMineKundesedler();
+  await hentData();
+  vis({ stille: true });
 }
 
 async function gensendSms(smsId) {
   try {
     await api(`/sms/${smsId}/gensend`, { metode: 'POST' });
-    visFejlboks(mineFejl, '');
   } catch (fejl) {
-    visFejlboks(mineFejl, fejl.message);
+    alert(`SMS’en blev ikke sendt: ${fejl.message}`);
   }
-  await hentMineKundesedler();
+  await hentData();
+  vis({ stille: true });
 }
 
-// ---------- US9: SMS-dialog (FR-021) ----------
+// ---------- SMS-dialog (US9, FR-021) ----------
 
 const smsDialog = document.getElementById('smsDialog');
 const smsValg = document.getElementById('smsValg');
 const smsRedigering = document.getElementById('smsRedigering');
 const smsTekst = document.getElementById('smsTekst');
 const smsFejl = document.getElementById('smsFejl');
+const tilbudtSms = new Set(); // kundesedler, hvor SMS-dialogen allerede er vist
 let smsKundeseddel = null;
+
+// Dialogen åbnes automatisk én gang, når en kundeseddel bliver klar (ikke midt i en ny kundeseddel)
+function tilbydSms() {
+  if (smsDialog.open || svarDialog.open || aktuelVisning() === 'ny') return;
+  const klar = tilstand.kundesedler.find((k) => k.klarTilSms && !tilbudtSms.has(k.id));
+  if (klar) aabnSmsDialog(klar);
+}
 
 function aabnSmsDialog(k) {
   smsKundeseddel = k;
   tilbudtSms.add(k.id);
-  const modtagne = k.varelinjer.filter((v) => v.status === 'modtaget').length;
+  const modtagne = k.varelinjer.filter((v) => v.status === 'modtaget');
+  document.getElementById('smsTitel').textContent =
+    modtagne.length === 1 ? `${modtagne[0].varenavn} er modtaget` : `${modtagne.length} varer er modtaget`;
   document.getElementById('smsIntro').textContent =
-    `Alle varer til ${k.kundeNavn} er afgjort, og ${modtagne} ${modtagne === 1 ? 'vare er' : 'varer er'} modtaget.`;
+    `Vil du sende en SMS til ${k.kundeNavn}, om at ${modtagne.length === 1 ? 'varen er' : 'varerne er'} klar til afhentning?`;
+  document.getElementById('smsTil').textContent = `Til: ${k.kundeNavn}`;
+  document.getElementById('smsTlf').textContent = k.kundeTelefon || '';
   smsValg.hidden = false;
   smsRedigering.hidden = true;
   visFejlboks(smsFejl, '');
@@ -346,18 +717,24 @@ async function sendSms(data) {
     await api(`/kundesedler/${smsKundeseddel.id}/sms`, { metode: 'POST', data });
     smsDialog.close();
   } catch (fejl) {
-    // Ved fejl gemmes SMS'en og kan sendes igen fra kundesedlen med "Prøv igen"
-    visFejlboks(smsFejl, `SMS'en blev ikke sendt: ${fejl.message}`);
+    // Ved fejl gemmes SMS'en og kan sendes igen fra sagen med "Prøv igen"
+    visFejlboks(smsFejl, `SMS’en blev ikke sendt: ${fejl.message}`);
     if (fejl.status === 502 || fejl.status === 409) smsValg.hidden = smsRedigering.hidden = true;
   }
-  await hentMineKundesedler();
+  await hentData();
+  vis({ stille: true });
 }
 
+const opdaterTegn = () => {
+  document.getElementById('smsTegn').textContent = `${smsTekst.value.length} / 640 tegn`;
+};
+smsTekst.addEventListener('input', opdaterTegn);
 document.getElementById('smsJa').addEventListener('click', () => sendSms({}));
 document.getElementById('smsNej').addEventListener('click', async () => {
   try {
     const udkast = await api(`/kundesedler/${smsKundeseddel.id}/sms-udkast`);
     smsTekst.value = udkast.tekst;
+    opdaterTegn();
     smsValg.hidden = true;
     smsRedigering.hidden = false;
     smsTekst.focus();
@@ -371,67 +748,182 @@ document.getElementById('smsSend').addEventListener('click', () => {
 });
 document.getElementById('smsLuk').addEventListener('click', () => smsDialog.close());
 
-// ---------- US5, US6: indgående forespørgsler ----------
+// ---------- Ny kundeseddel (US2, US3, US4): kunden én gang, varerne for sig ----------
 
-const indgaaendeListe = document.getElementById('indgaaendeListe');
-const indgaaendeFejl = document.getElementById('indgaaendeFejl');
+const kundeseddelForm = document.getElementById('kundeseddelForm');
+const kundeseddelFejl = document.getElementById('kundeseddelFejl');
+const vareContainer = document.getElementById('varer');
+const vareSkabelon = document.getElementById('vareSkabelon');
+const gemKnap = document.getElementById('gemKundeseddel');
+const nyFormular = document.getElementById('nyFormular');
+const nySendt = document.getElementById('nySendt');
+let vareUid = 0;
 
-function vareRaekkeIndgaaende(v) {
-  const egetSvar = v.svar[0];
-  if (egetSvar) {
-    return el('div', { klasse: 'vare-raekke' },
-      el('div', { tekst: beskrivVare(v) }),
-      el('span', { klasse: 'diskret', tekst: `Du har svaret ${egetSvar.svar}` }));
-  }
-  const kommentar = el('input', { placeholder: 'Kommentar (valgfri)', maxlength: '500', 'aria-label': 'Kommentar' });
-  const svar = (valg) => besvar(v.id, valg, kommentar.value);
-  return el('div', { klasse: 'vare-raekke' },
-    el('div', { tekst: beskrivVare(v) }, v.bemaerkning ? el('div', { klasse: 'diskret', tekst: v.bemaerkning }) : null),
-    el('div', { klasse: 'handlinger' },
-      kommentar,
-      el('button', { type: 'button', tekst: 'Ja, vi sender', onclick: () => svar('ja') }),
-      el('button', { type: 'button', klasse: 'sekundaer', tekst: 'Nej', onclick: () => svar('nej') })
-    )
-  );
+function visNy() {
+  if (!nySendt.hidden) nulstilNy();
 }
 
-function forespoergselKort(f) {
-  return el('article', { klasse: 'kundeseddel', id: `fs-${f.kundeseddelId}` },
-    el('h3', { tekst: `Fra ${f.oprettendeButik.navn}` }),
-    el('div', { klasse: 'diskret', tekst: `Oprettet ${tidspunkt(f.oprettet)} af ${f.initialer} · frist ${tidspunkt(f.frist)}` }),
-    f.varelinjer.map(vareRaekkeIndgaaende)
-  );
+function nulstilNy() {
+  const initialerVaerdi = kundeseddelForm.initialer.value; // medarbejderen er den samme
+  kundeseddelForm.reset();
+  kundeseddelForm.initialer.value = initialerVaerdi;
+  nulstilFormularFejl();
+  vareContainer.replaceChildren();
+  tilfoejVare();
+  nySendt.hidden = true;
+  nyFormular.hidden = false;
 }
 
-async function hentIndgaaende() {
-  try {
-    // Kun åbne varer: en vare med ja forsvinder, og en forespørgsel uden åbne varer vises ikke (FR-014, FR-016)
-    const forespoergsler = await api('/forespoergsler');
-    indgaaendeListe.replaceChildren(
-      ...(forespoergsler.length
-        ? forespoergsler.map(forespoergselKort)
-        : [el('p', { klasse: 'diskret', tekst: 'Ingen åbne forespørgsler lige nu.' })])
-    );
-  } catch (fejl) {
-    visFejlboks(indgaaendeFejl, fejl.message);
-  }
-}
-
-async function besvar(varelinjeId, svar, kommentar) {
-  visFejlboks(indgaaendeFejl, '');
-  try {
-    await api(`/varelinjer/${varelinjeId}/svar`, {
-      metode: 'POST',
-      data: kommentar.trim() ? { svar, kommentar: kommentar.trim() } : { svar },
+// Giver hver vare sit nummer og sine feltnavne (varelinjer[i].felt), så fejl fra backend kan markeres
+function nummererVarer() {
+  const blokke = [...vareContainer.querySelectorAll('.vareblok')];
+  blokke.forEach((blok, i) => {
+    blok.querySelector('.vareNr').textContent = i + 1;
+    blok.querySelectorAll('.felt[data-navn]').forEach((f) => {
+      f.dataset.felt = `varelinjer[${i}].${f.dataset.navn}`;
     });
-  } catch (fejl) {
-    // Fx 409: en anden butik nåede at svare ja først. Varen forsvinder ved genindlæsning.
-    visFejlboks(indgaaendeFejl, fejl.message);
-  }
-  await hentIndgaaende();
+    blok.querySelector('.fjern').hidden = blokke.length === 1;
+  });
+  gemKnap.disabled = blokke.length === 0; // US4: der kan ikke gemmes uden varer
+  opdaterKvittering();
 }
 
-// ---------- US7: notifikationer ----------
+function tilfoejVare() {
+  const blok = vareSkabelon.content.firstElementChild.cloneNode(true);
+  const uid = ++vareUid;
+  indsaetIkoner(blok);
+  blok.querySelectorAll('input[data-noegle="kategori"]').forEach((r) => { r.name = `kat-${uid}`; });
+  // US3: kategorien vælges først, og felterne skifter med den (felterne nulstilles ved skift)
+  blok.querySelector('.fliser').addEventListener('change', (e) => {
+    visFelter(e.target.value, blok.querySelector('.vareblok__kategorifelter'), uid);
+    nummererVarer();
+  });
+  blok.querySelector('.fjern').addEventListener('click', () => {
+    blok.remove();
+    nummererVarer();
+  });
+  vareContainer.append(blok);
+  nummererVarer();
+  return blok;
+}
+
+document.getElementById('tilfoejVare').addEventListener('click', () => {
+  const blok = tilfoejVare();
+  blok.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+// Læser én vare. Tomme valgfrie felter og ikke-valgte radioknapper sendes ikke.
+function laesVare(blok) {
+  const vare = {};
+  blok.querySelectorAll('[data-noegle]').forEach((felt) => {
+    if (felt.type === 'radio' && !felt.checked) return;
+    const vaerdi = felt.value.trim();
+    if (vaerdi === '') return;
+    vare[felt.dataset.noegle] = felt.dataset.noegle === 'antal' ? Number(vaerdi) : vaerdi;
+  });
+  return vare;
+}
+
+function laesKundeseddel() {
+  return {
+    initialer: kundeseddelForm.initialer.value.trim(),
+    kundeNavn: kundeseddelForm.kundeNavn.value.trim(),
+    kundeTelefon: kundeseddelForm.kundeTelefon.value.replace(/\s/g, ''),
+    varelinjer: [...vareContainer.querySelectorAll('.vareblok')].map(laesVare),
+  };
+}
+
+// Kvitteringen til højre viser hele kundesedlen, mens den udfyldes
+function opdaterKvittering() {
+  const data = laesKundeseddel();
+  const kunde = fornavn(data.kundeNavn);
+  document.getElementById('kvKunde').textContent = data.kundeNavn || 'Ny kunde';
+  document.getElementById('kvTelefon').textContent = kundeseddelForm.kundeTelefon.value.trim() || '–';
+  document.getElementById('kvInitialer').textContent = data.initialer || '–';
+  document.getElementById('vareTitel').textContent = kunde ? `Varer til ${kunde}` : 'Varer';
+  document.getElementById('vareAntal').textContent =
+    data.varelinjer.length === 1 ? '1 vare' : `${data.varelinjer.length} varer`;
+  document.getElementById('tilfoejVare').textContent = `+ Tilføj endnu en vare${kunde ? ` til ${kunde}` : ''}`;
+  document.getElementById('kvVarer').replaceChildren(...data.varelinjer.map((v, i) =>
+    el('li', {},
+      el('span', { klasse: 'nr', tekst: String(i + 1) }),
+      el('div', {},
+        v.varenavn ? el('span', { tekst: v.varenavn }) : el('span', { klasse: 'tom', tekst: 'Varenavn mangler' }),
+        el('small', {
+          tekst: [KATEGORI_TEKST[v.kategori], v.varenummer && `Varenr. ${v.varenummer}`, v.stoerrelse,
+            KOEN_TEKST[v.koen], v.farve, v.note, v.antal > 1 && `${v.antal} stk.`].filter(Boolean).join(' · ') || 'Vælg kategori',
+        })))));
+  gemKnap.textContent = data.varelinjer.length > 1 ? `Send ${data.varelinjer.length} forespørgsler` : 'Send forespørgsel';
+}
+
+kundeseddelForm.addEventListener('input', opdaterKvittering);
+kundeseddelForm.addEventListener('change', opdaterKvittering);
+
+function nulstilFormularFejl() {
+  kundeseddelFejl.hidden = true;
+  kundeseddelFejl.replaceChildren();
+  kundeseddelForm.querySelectorAll('.felt').forEach((felt) => {
+    felt.classList.remove('fejl');
+    felt.querySelector(':scope > .feltfejl')?.remove();
+  });
+}
+
+// Viser hovedbeskeden og markerer hvert felt, backend siger mangler
+function visFormularFejl(besked, felter = []) {
+  kundeseddelFejl.replaceChildren(document.createTextNode(besked));
+  const umarkerede = [];
+  for (const { felt, besked: feltBesked } of felter) {
+    const element = kundeseddelForm.querySelector(`[data-felt="${CSS.escape(felt)}"]`);
+    if (!element) {
+      umarkerede.push(feltBesked);
+      continue;
+    }
+    if (element.classList.contains('fejl')) continue; // én besked pr. felt
+    element.classList.add('fejl');
+    element.append(el('div', { klasse: 'feltfejl', tekst: feltBesked }));
+  }
+  if (umarkerede.length) kundeseddelFejl.append(el('ul', {}, umarkerede.map((b) => el('li', { tekst: b }))));
+  kundeseddelFejl.hidden = false;
+  kundeseddelFejl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+kundeseddelForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  nulstilFormularFejl();
+  gemKnap.disabled = true;
+  try {
+    const k = await api('/kundesedler', { metode: 'POST', data: laesKundeseddel() });
+    await hentData();
+    visSendt(tilstand.kundesedler.find((x) => x.id === k.id) || { ...k, sms: k.sms || [] });
+  } catch (fejl) {
+    visFormularFejl(fejl.message, fejl instanceof ApiFejl ? fejl.felter : []);
+  } finally {
+    gemKnap.disabled = false;
+  }
+});
+
+// Kvittering efter afsendelse: herfra kan hver vare følges
+function visSendt(k) {
+  const antal = k.varelinjer.length;
+  nySendt.replaceChildren(
+    el('div', { klasse: 'sendt__ikon' }, ikon('flueben', 34)),
+    el('h2', { klasse: 'display side-titel', tekst: 'Forespørgslen er sendt' }),
+    el('p', {
+      klasse: 'side-intro',
+      style: 'margin:12px auto 0',
+      tekst: `${antal === 1 ? '1 vare' : `${antal} varer`} til ${k.kundeNavn} er sendt til ${andreButikker().length} butikker. ` +
+        'Følg hver vare fra start til slut herunder eller under Udgående.',
+    }),
+    el('div', { klasse: 'kortliste' }, k.varelinjer.map((v) => udgaaendeKort({ k, v, f: forloeb(k, v) }))),
+    el('div', { style: 'display:flex;gap:12px;justify-content:center;flex-wrap:wrap' },
+      el('button', { type: 'button', klasse: 'knap knap--roed', onclick: nulstilNy }, ikon('plus', 18), 'Opret ny kundeseddel'),
+      el('a', { klasse: 'knap knap--kant', href: '#udgaaende' }, 'Se alle udgående')));
+  nyFormular.hidden = true;
+  nySendt.hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ---------- Notifikationer (US7) ----------
 
 const notifikationKnap = document.getElementById('notifikationKnap');
 const notifikationBadge = document.getElementById('notifikationBadge');
@@ -451,35 +943,41 @@ async function hentNotifikationer() {
 async function visNotifikationsliste() {
   const alle = (await api('/notifikationer')).slice(0, 30);
   notifikationListe.replaceChildren(
+    el('h3', { tekst: 'Notifikationer' }),
     ...(alle.length
       ? alle.map((n) =>
-          el('button', {
-            type: 'button',
-            klasse: n.laest ? '' : 'ulaest',
-            tekst: `${tidspunkt(n.oprettet)} – ${n.tekst}`,
-            onclick: () => aabnNotifikation(n),
-          }))
+          el('button', { type: 'button', klasse: n.laest ? '' : 'ulaest', onclick: () => aabnNotifikation(n) },
+            n.tekst, el('span', { klasse: 'tid', tekst: siden(n.oprettet) })))
       : [el('div', { klasse: 'tom', tekst: 'Ingen notifikationer.' })])
   );
 }
 
 async function aabnNotifikation(n) {
   if (!n.laest) await api(`/notifikationer/${n.id}/laest`, { metode: 'POST' });
-  notifikationListe.hidden = true;
-  notifikationKnap.setAttribute('aria-expanded', 'false');
-  await opdaterAlt();
-  const maal = document.getElementById(n.type === 'ny_forespoergsel' ? `fs-${n.kundeseddelId}` : `ks-${n.kundeseddelId}`);
-  if (maal) {
-    maal.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    maal.classList.add('fremhaevet');
-    setTimeout(() => maal.classList.remove('fremhaevet'), 2500);
+  lukNotifikationer();
+  await hentData();
+  if (n.type === 'ny_forespoergsel') {
+    const kort = tilstand.forespoergsler.find((f) => f.kundeseddelId === n.kundeseddelId);
+    fremhaevId = kort ? `fs-${kort.kundeseddelId}-${kort.varelinjer[0].id}` : null;
+    if (location.hash === '#indgaaende') vis(); else location.hash = '#indgaaende';
+  } else {
+    location.hash = `#sag/${n.kundeseddelId}`;
   }
 }
 
-notifikationKnap.addEventListener('click', async () => {
+function lukNotifikationer() {
+  notifikationListe.hidden = true;
+  notifikationKnap.setAttribute('aria-expanded', 'false');
+}
+
+notifikationKnap.addEventListener('click', async (e) => {
+  e.stopPropagation();
   notifikationListe.hidden = !notifikationListe.hidden;
   notifikationKnap.setAttribute('aria-expanded', String(!notifikationListe.hidden));
   if (!notifikationListe.hidden) await visNotifikationsliste();
+});
+document.addEventListener('click', (e) => {
+  if (!notifikationListe.hidden && !notifikationListe.contains(e.target)) lukNotifikationer();
 });
 
 start();

@@ -4,133 +4,290 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Butik – Løberen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/styles.css">
-  <!-- PRÆSENTATIONSLAG: butikssiden. T040 (US1), T046 (US2), T051 (US3), T057 (US5), T060 (US4),
-       T070 (US7), T075 (US8), T080 (US9), T085 (US10). -->
+  <!-- PRÆSENTATIONSLAG: butikssiden (redesign). Én side med fem visninger, der skiftes med #adressen:
+       #oversigt · #ny (US2–US4) · #udgaaende (US7–US10) · #indgaaende (US5, US6) · #sag/<kundeseddel>/<vare> -->
 </head>
 <body>
-  <header class="topbjaelke">
-    <h1>Løberen <span id="butikNavn"></span></h1>
-    <span class="bruger" id="brugerNavn"></span>
-    <div class="notifikationer">
-      <button type="button" id="notifikationKnap" aria-haspopup="true" aria-expanded="false">
-        Notifikationer <span id="notifikationBadge" class="badge" hidden>0</span>
-      </button>
-      <div id="notifikationListe" class="notifikationliste" hidden></div>
+  <header class="top">
+    <div class="top__inner">
+      <a class="logo" href="#oversigt" aria-label="Løberen – til oversigten">
+        <span class="logo__maerke" aria-hidden="true">L</span>
+        <span class="logo__navn">LØBEREN</span>
+      </a>
+      <span class="butik-chip" id="butikNavn"></span>
+
+      <nav class="nav" aria-label="Hovedmenu">
+        <a href="#oversigt" data-side="oversigt">Oversigt</a>
+        <a href="#ny" data-side="ny">Ny kundeseddel</a>
+        <a href="#udgaaende" data-side="udgaaende">Udgående <span class="badge badge--lys" id="navUdgaaende" hidden></span></a>
+        <a href="#indgaaende" data-side="indgaaende">Indgående <span class="badge" id="navIndgaaende" hidden></span></a>
+      </nav>
+
+      <div class="top__hoejre">
+        <div class="notifikationer">
+          <button type="button" class="ikonknap" id="notifikationKnap" aria-haspopup="true" aria-expanded="false"
+            aria-label="Notifikationer">
+            <span id="klokkeIkon"></span>
+            <span id="notifikationBadge" class="badge" hidden>0</span>
+          </button>
+          <div id="notifikationListe" class="notifikationliste" hidden></div>
+        </div>
+        <span class="avatar" id="brugerInitialer" title=""></span>
+        <button type="button" class="knap knap--lys-kant" id="logUd">Log ud</button>
+      </div>
     </div>
-    <button type="button" id="logUd">Log ud</button>
   </header>
 
   <main>
-    <section id="nyKundeseddel">
-      <h2>Ny kundeseddel</h2>
-      <div id="kundeseddelKvittering" class="kvittering" role="status" hidden></div>
-      <div id="kundeseddelFejl" class="fejlboks" role="alert" hidden></div>
+    <!-- ============ OVERSIGT ============ -->
+    <section class="side" data-visning="oversigt" hidden>
+      <div class="side-hoved">
+        <p class="eyebrow" id="hilsen">Hej</p>
+        <h1 class="display side-titel">Hvad skal du i dag?</h1>
+      </div>
 
-      <form id="kundeseddelForm" novalidate>
-        <div class="raekke">
-          <div class="felt" data-felt="initialer">
-            <label for="initialer">Dine initialer</label>
-            <input id="initialer" name="initialer" maxlength="10" autocomplete="off">
-          </div>
-          <div class="felt" data-felt="kundeNavn">
-            <label for="kundeNavn">Kundens navn</label>
-            <input id="kundeNavn" name="kundeNavn" maxlength="100" autocomplete="off">
-          </div>
-          <div class="felt" data-felt="kundeTelefon">
-            <label for="kundeTelefon">Kundens telefonnummer</label>
-            <input id="kundeTelefon" name="kundeTelefon" type="tel" inputmode="tel" placeholder="12345678"
-              autocomplete="off">
-          </div>
-        </div>
+      <div class="handlingskort">
+        <a class="hkort hkort--roed" href="#ny">
+          <span class="hkort__ikon" data-ikon="plus"></span>
+          <h2 class="display hkort__titel">Ny kundeseddel</h2>
+          <p class="hkort__tekst">Kunden mangler en vare? Opret sedlen og send forespørgslen til de andre butikker.</p>
+          <span class="hkort__cta">Opret <span data-ikon="pilHoejre"></span></span>
+        </a>
+        <a class="hkort" href="#udgaaende">
+          <span class="hkort__ikon" data-ikon="udbakke"></span>
+          <span class="hkort__maerke pille pille--afventer" id="hkUdgaaende" hidden></span>
+          <h2 class="display hkort__titel">Udgående</h2>
+          <p class="hkort__tekst">Følg jeres forespørgsler: hvem har sagt ja, hvad er på vej, og hvad er klar til kunden.</p>
+          <span class="hkort__cta">Se status <span data-ikon="pilHoejre"></span></span>
+        </a>
+        <a class="hkort hkort--sort" href="#indgaaende">
+          <span class="hkort__ikon" data-ikon="bakke"></span>
+          <span class="hkort__maerke pille pille--klar" id="hkIndgaaende" hidden></span>
+          <h2 class="display hkort__titel">Indgående</h2>
+          <p class="hkort__tekst">Andre butikker leder efter en vare. Har I den, så svar ja.</p>
+          <span class="hkort__cta">Svar nu <span data-ikon="pilHoejre"></span></span>
+        </a>
+      </div>
 
-        <div class="felt" data-felt="varelinjer">
-          <div id="varer"></div>
-        </div>
+      <h2 class="sektion-titel">Følg jeres forespørgsler</h2>
+      <p class="sektion-intro">Fra kundesedlen er oprettet, til kunden har fået en SMS.</p>
+      <div class="statusfelter" id="statusfelter"></div>
 
-        <div class="knapper">
-          <button type="button" class="sekundaer" id="tilfoejVare">+ Tilføj vare</button>
-          <button type="submit" id="gemKundeseddel">Gem og send forespørgsel</button>
-        </div>
-      </form>
+      <h2 class="sektion-titel">Seneste bevægelser</h2>
+      <p class="sektion-intro">De varer, der sidst har ændret sig. Klik for at se hele forløbet.</p>
+      <div class="kortliste" id="senesteListe"></div>
+    </section>
+
+    <!-- ============ NY KUNDESEDDEL ============ -->
+    <section class="side" data-visning="ny" hidden>
+      <div class="side-hoved">
+        <p class="eyebrow" id="nyDato">Ny kundeseddel</p>
+        <h1 class="display side-titel">Ny kundeseddel</h1>
+        <p class="side-intro">Udfyld kunden én gang, og tilføj så alle de varer, kunden mangler. Hver vare sendes som sin egen forespørgsel til de andre butikker.</p>
+      </div>
+
+      <div id="nyFormular">
+        <form id="kundeseddelForm" class="formlayout" novalidate>
+          <div>
+            <div id="kundeseddelFejl" class="fejlboks" role="alert" hidden></div>
+
+            <!-- 1: Kunden (én gang pr. kundeseddel) -->
+            <div class="kort">
+              <h2 class="kort__titel"><span class="trin-nr">1</span> Kunden</h2>
+              <div class="raekke">
+                <div class="felt" data-felt="kundeNavn">
+                  <label for="kundeNavn">Navn <span class="krav">*</span></label>
+                  <input id="kundeNavn" name="kundeNavn" maxlength="100" autocomplete="off" placeholder="Fx Mette Hansen">
+                </div>
+                <div class="felt" data-felt="kundeTelefon">
+                  <label for="kundeTelefon">Telefon <span class="krav">*</span></label>
+                  <input id="kundeTelefon" name="kundeTelefon" type="tel" inputmode="tel" placeholder="12 34 56 78"
+                    autocomplete="off">
+                </div>
+              </div>
+              <p class="hjaelp">Kunden får en SMS, når varerne er klar til afhentning. Navn og telefon vises aldrig for de andre butikker.</p>
+            </div>
+
+            <!-- 2: Varerne (én eller flere) -->
+            <div class="kort">
+              <h2 class="kort__titel"><span class="trin-nr">2</span> <span id="vareTitel">Varer</span>
+                <span class="hoejre" id="vareAntal"></span></h2>
+              <div class="felt" data-felt="varelinjer">
+                <div id="varer"></div>
+              </div>
+              <button type="button" class="tilfoej-vare" id="tilfoejVare">+ Tilføj endnu en vare</button>
+            </div>
+
+            <!-- 3: Medarbejder -->
+            <div class="kort">
+              <h2 class="kort__titel"><span class="trin-nr">3</span> Medarbejder</h2>
+              <div class="raekke">
+                <div class="felt" data-felt="initialer">
+                  <label for="initialer">Dine initialer <span class="krav">*</span></label>
+                  <input id="initialer" name="initialer" maxlength="10" autocomplete="off" placeholder="Fx NLJ">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kvittering, der opdateres mens man skriver -->
+          <aside class="kvittering-kort" aria-label="Kundesedlen">
+            <div class="kort">
+              <div class="kvittering__hoved">
+                <p class="eyebrow" style="color:rgba(255,255,255,.6)">Kundeseddel</p>
+                <div class="display" id="kvKunde">Ny kunde</div>
+              </div>
+              <div class="kvittering__krop">
+                <div class="kv-raekke"><span>Telefon</span><span id="kvTelefon">–</span></div>
+                <div class="kv-raekke"><span>Butik</span><span id="kvButik">–</span></div>
+                <div class="kv-raekke"><span>Medarbejder</span><span id="kvInitialer">–</span></div>
+                <ul class="kv-varer" id="kvVarer"></ul>
+              </div>
+              <div class="kvittering__fod">
+                <div class="infoboks"><span data-ikon="send"></span><span id="kvModtagere">Sendes automatisk til de andre butikker</span></div>
+                <button type="submit" class="knap knap--roed knap--bred" id="gemKundeseddel">Send forespørgsel</button>
+              </div>
+            </div>
+          </aside>
+        </form>
+      </div>
+
+      <div id="nySendt" class="sendt" hidden></div>
 
       <template id="vareSkabelon">
-        <fieldset class="vare">
-          <legend>Vare <span class="vareNr">1</span></legend>
-          <div class="raekke">
-            <div class="felt" data-navn="kategori">
-              <label>Kategori</label>
-              <select name="kategori">
-                <option value="">Vælg kategori …</option>
-                <option value="loebesko">Løbesko</option>
-                <option value="loebetoej">Løbetøj</option>
-                <option value="tilbehoer">Tilbehør</option>
-              </select>
+        <div class="vareblok">
+          <div class="vareblok__hoved">
+            <h3>Vare <span class="vareNr">1</span></h3>
+            <button type="button" class="tekstknap fjern">Fjern</button>
+          </div>
+          <div class="felt" data-navn="kategori">
+            <div class="etiket">Hvad skal kunden have? <span class="krav">*</span></div>
+            <div class="fliser valggruppe" role="radiogroup">
+              <label class="flise"><input type="radio" value="loebesko" data-noegle="kategori"><span><i data-ikon="loebesko"></i>Løbesko</span></label>
+              <label class="flise"><input type="radio" value="loebetoej" data-noegle="kategori"><span><i data-ikon="loebetoej"></i>Løbetøj</span></label>
+              <label class="flise"><input type="radio" value="tilbehoer" data-noegle="kategori"><span><i data-ikon="tilbehoer"></i>Tilbehør</span></label>
+            </div>
+          </div>
+          <div class="raekke raekke--2-1">
+            <div class="felt" data-navn="varenavn">
+              <label>Varenavn <span class="krav">*</span></label>
+              <input data-noegle="varenavn" maxlength="150" autocomplete="off" placeholder="Fx Nike Pegasus 41">
             </div>
             <div class="felt" data-navn="varenummer">
-              <label>Varenummer</label>
-              <input name="varenummer" maxlength="50" autocomplete="off">
-            </div>
-            <div class="felt" data-navn="varenavn">
-              <label>Varenavn</label>
-              <input name="varenavn" maxlength="150" autocomplete="off">
+              <label>Varenummer <span class="krav">*</span></label>
+              <input data-noegle="varenummer" maxlength="50" autocomplete="off" placeholder="Fx 4471023">
             </div>
             <div class="felt" data-navn="antal">
               <label>Antal</label>
-              <input name="antal" type="number" min="1" step="1" value="1">
+              <input data-noegle="antal" type="number" min="1" step="1" value="1">
             </div>
           </div>
-          <div class="kategoriFelter"></div>
+          <div class="vareblok__kategorifelter"></div>
           <div class="felt" data-navn="bemaerkning">
-            <label>Bemærkning (valgfri)</label>
-            <input name="bemaerkning" maxlength="500" placeholder="Fx link til varen på loeberen.dk"
-              autocomplete="off">
+            <label>Bemærkning <span class="valgfri">(valgfri)</span></label>
+            <input data-noegle="bemaerkning" maxlength="500" placeholder="Fx link til varen på loeberen.dk" autocomplete="off">
           </div>
-          <button type="button" class="sekundaer fjernVare">Fjern vare</button>
-        </fieldset>
+        </div>
       </template>
     </section>
 
-    <section id="mineKundesedler">
-      <h2>Mine kundesedler</h2>
-      <div id="mineFejl" class="fejlboks" role="alert" hidden></div>
-      <div id="mineListe"><p class="diskret">Henter …</p></div>
+    <!-- ============ UDGÅENDE ============ -->
+    <section class="side" data-visning="udgaaende" hidden>
+      <div class="side-hoved">
+        <p class="eyebrow">Udgående · jeres forespørgsler</p>
+        <h1 class="display side-titel">Det leder I efter</h1>
+        <p class="side-intro">Varer, jeres kunder mangler, sendt til de andre butikker. Klik på en vare for at følge den fra start til slut.</p>
+      </div>
+      <div id="udgaaendeFejl" class="fejlboks" role="alert" hidden></div>
+      <div class="vaerktoejer">
+        <div class="chips" id="udgaaendeFiltre"></div>
+        <label class="soeg"><span class="sr" hidden>Søg</span><span data-ikon="soeg"></span>
+          <input type="search" id="udgaaendeSoeg" placeholder="Søg på vare, varenr. eller kunde"></label>
+      </div>
+      <div class="kortliste" id="udgaaendeListe"></div>
     </section>
 
-    <section id="indgaaendeForespoergsler">
-      <h2>Indgående forespørgsler</h2>
-      <p class="diskret">Varer fra de andre butikker, som stadig mangler et ja. Svar ja, hvis I kan sende varen.</p>
+    <!-- ============ INDGÅENDE ============ -->
+    <section class="side" data-visning="indgaaende" hidden>
+      <div class="side-hoved">
+        <p class="eyebrow">Indgående · fra de andre butikker</p>
+        <h1 class="display side-titel">Har I varen?</h1>
+        <p class="side-intro">Andre butikker leder efter disse varer. Den første butik, der svarer ja, sender varen – så forsvinder den hos alle andre.</p>
+      </div>
       <div id="indgaaendeFejl" class="fejlboks" role="alert" hidden></div>
-      <div id="indgaaendeListe"><p class="diskret">Henter …</p></div>
+      <div class="kortliste" id="indgaaendeListe"></div>
+
+      <div id="besvaretBlok" hidden>
+        <h2 class="sektion-titel">I har svaret nej</h2>
+        <p class="sektion-intro">Varerne er stadig åbne hos de andre butikker.</p>
+        <div class="kortliste" id="besvaretListe"></div>
+      </div>
+    </section>
+
+    <!-- ============ SAG: følg én vare ============ -->
+    <section class="side" data-visning="sag" hidden>
+      <a class="tilbage" href="#udgaaende"><span data-ikon="pilVenstre"></span> Udgående</a>
+      <div id="sagIndhold"></div>
     </section>
   </main>
 
+  <!-- US5: svar på en indgående forespørgsel -->
+  <dialog id="svarDialog">
+    <form method="dialog" class="dialog__krop" id="svarForm">
+      <h2 id="svarTitel">Svar</h2>
+      <p>Har I varen på lager?</p>
+      <div class="dialog__vare" id="svarVare"></div>
+      <div class="jn-valg">
+        <label><input type="radio" name="svar" value="ja"><span><i data-ikon="flueben"></i> Ja, vi har den</span></label>
+        <label><input type="radio" name="svar" value="nej"><span><i data-ikon="kryds"></i> Nej</span></label>
+      </div>
+      <div class="felt">
+        <label for="svarKommentar">Kommentar <span class="valgfri">(valgfri)</span></label>
+        <textarea id="svarKommentar" maxlength="500" rows="3" placeholder="Fx: Vi sender den med kurer i morgen formiddag"></textarea>
+      </div>
+      <div class="infoboks" id="svarInfo"></div>
+      <div id="svarFejl" class="fejlboks" role="alert" hidden style="margin-top:14px"></div>
+      <div class="dialog__knapper dialog__knapper--2">
+        <button type="button" class="knap knap--kant" id="svarAnnuller">Annullér</button>
+        <button type="submit" class="knap knap--roed" id="svarSend">Send svar</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- US9: SMS til kunden (FR-021) -->
   <dialog id="smsDialog">
-    <form method="dialog" id="smsForm">
-      <h2>SMS til kunden</h2>
-      <p id="smsIntro"></p>
-      <div id="smsValg">
-        <p><strong>Send standardbesked til kunden?</strong></p>
-        <div class="knapper">
-          <button type="button" id="smsJa">Ja, send standardbesked</button>
-          <button type="button" class="sekundaer" id="smsNej">Nej, ret teksten først</button>
+    <div class="dialog__krop">
+      <div id="smsValg" class="centreret">
+        <div class="dialog__ikon" data-ikon="flueben"></div>
+        <h2 id="smsTitel">Varerne er klar</h2>
+        <p id="smsIntro"></p>
+        <div class="dialog__knapper">
+          <button type="button" class="knap knap--roed" id="smsJa"><span data-ikon="besked"></span> Ja, send SMS nu</button>
+          <button type="button" class="knap knap--kant" id="smsNej"><span data-ikon="blyant"></span> Nej, vis mig udkastet først</button>
         </div>
       </div>
       <div id="smsRedigering" hidden>
+        <h2>SMS til kunden</h2>
+        <p>Ret teksten, hvis der er behov.</p>
+        <div class="modtager"><span class="avatar" data-ikon="person"></span><div><strong id="smsTil"></strong><div class="diskret" id="smsTlf"></div></div></div>
         <div class="felt">
-          <label for="smsTekst">Tekst til kunden</label>
-          <textarea id="smsTekst" rows="6" maxlength="640"></textarea>
+          <label for="smsTekst" hidden>Tekst til kunden</label>
+          <textarea id="smsTekst" rows="7" maxlength="640"></textarea>
+          <div class="tegn"><span>Skabelonen er udfyldt med kundens navn, varerne og butikken.</span><span id="smsTegn"></span></div>
         </div>
-        <div class="knapper">
-          <button type="button" id="smsSend">Send SMS</button>
+        <div class="dialog__knapper">
+          <button type="button" class="knap knap--roed" id="smsSend"><span data-ikon="send"></span> Send SMS</button>
         </div>
       </div>
-      <div id="smsFejl" class="fejlboks" role="alert" hidden></div>
-      <div class="knapper">
-        <button type="button" class="sekundaer" id="smsLuk">Luk</button>
+      <div id="smsFejl" class="fejlboks" role="alert" hidden style="margin-top:14px"></div>
+      <div class="dialog__knapper">
+        <button type="button" class="knap knap--kant" id="smsLuk">Luk</button>
       </div>
-    </form>
+    </div>
   </dialog>
 
   <script type="module" src="js/butik.js"></script>

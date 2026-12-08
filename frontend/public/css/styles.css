@@ -1,238 +1,826 @@
-/* PRÆSENTATIONSLAG: fælles layout (T031). Virker på butikscomputer og tablet. */
-:root {
-  --groen: #0a7d3b;
-  --groen-moerk: #075c2b;
-  --graa: #6b7280;
-  --linje: #e5e7eb;
-  --baggrund: #f5f6f8;
-  --fejl: #b91c1c;
-  --fejl-baggrund: #fef2f2;
-  --radius: 8px;
+/* PRÆSENTATIONSLAG: fælles design for Løberen (redesign).
+   Farver følger Løberens egen hjemmeside: rød #b61a1e, sort #111111 og hvid #ffffff.
+   Grå nuancer er afledt af den sorte. Virker på butikscomputer, tablet og mobil. */
 
-  /* En farve pr. status */
-  --status-aaben: #2563eb;
-  --status-afventer_modtagelse: #d97706;
-  --status-modtaget: #0a7d3b;
-  --status-ikke_tilgaengelig: #b91c1c;
-  --status-udloebet: #6b7280;
+:root {
+  --roed: #b61a1e;
+  --roed-moerk: #95151a;
+  --roed-lys: #fbeced;
+  --sort: #111111;
+  --hvid: #ffffff;
+
+  --flade: #f4f3f1;
+  --flade-2: #ebe9e5;
+  --linje: #e2dfda;
+  --tekst-2: #555555;
+  --tekst-3: #8a8a8a;
+
+  --radius: 14px;
+  --radius-lille: 10px;
+  --skygge: 0 1px 2px rgba(17, 17, 17, .06), 0 4px 16px rgba(17, 17, 17, .05);
+
+  --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  font-size: 16px;
-  color: #111827;
-  background: var(--baggrund);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--sort);
+  background: var(--flade);
 }
 
-/* Topbjælke */
-.topbjaelke {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 24px;
-  background: var(--groen);
-  color: #fff;
-}
-.topbjaelke h1 { font-size: 20px; margin: 0; flex: 1; }
-.topbjaelke .bruger { font-size: 14px; opacity: .9; }
-.topbjaelke button { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .6); }
-
-main { max-width: 1100px; margin: 0 auto; padding: 24px; }
-
-section, .kort {
-  background: #fff;
-  border: 1px solid var(--linje);
-  border-radius: var(--radius);
-  padding: 20px;
-  margin-bottom: 24px;
-}
-section h2 { margin-top: 0; font-size: 18px; }
-
-/* Formularer */
-label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 14px; }
-input, select, textarea {
-  width: 100%;
-  padding: 10px 12px;
-  font-size: 16px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  background: #fff;
-}
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--groen); outline-offset: 1px; }
-.felt { margin-bottom: 14px; }
-.felt.fejl input, .felt.fejl select, .felt.fejl textarea { border-color: var(--fejl); background: var(--fejl-baggrund); }
-.felt .feltfejl { color: var(--fejl); font-size: 13px; margin-top: 4px; }
-.raekke { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-
-/* Knapper: store nok til en tablet */
-button {
-  min-height: 44px;
-  padding: 10px 18px;
-  font-size: 16px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  background: var(--groen);
-  color: #fff;
-}
-button:hover { background: var(--groen-moerk); }
-button:disabled { opacity: .5; cursor: not-allowed; }
-button.sekundaer { background: #fff; color: #111827; border: 1px solid #d1d5db; }
-button.sekundaer:hover { background: #f3f4f6; }
-button.fare { background: var(--fejl); }
-
-/* Fejlboks og kvittering */
-.fejlboks {
-  border: 1px solid var(--fejl);
-  background: var(--fejl-baggrund);
-  color: var(--fejl);
-  border-radius: 6px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
-}
-.fejlboks ul { margin: 6px 0 0; padding-left: 20px; }
-.kvittering {
-  border: 1px solid var(--groen);
-  background: #ecfdf3;
-  color: var(--groen-moerk);
-  border-radius: 6px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
-}
+h1, h2, h3 { margin: 0; }
+a { color: inherit; }
 [hidden] { display: none !important; }
 
-/* Notifikationsbadge */
-.notifikationer { position: relative; }
+/* ---------- Typografi ---------- */
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--roed);
+  margin: 0 0 6px;
+}
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .005em;
+  line-height: .95;
+}
+.side-titel { font-size: clamp(36px, 5vw, 64px); }
+.side-intro { color: var(--tekst-2); max-width: 640px; margin: 10px 0 0; }
+.diskret { color: var(--tekst-3); font-size: 13px; }
+
+/* ---------- Topbjælke ---------- */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--sort);
+  color: var(--hvid);
+}
+.top__inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--hvid);
+}
+.logo__maerke {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--roed);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+}
+.logo__navn {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 26px;
+  letter-spacing: .02em;
+}
+.butik-chip {
+  background: rgba(255, 255, 255, .12);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nav { display: flex; gap: 4px; margin-left: 12px; }
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: var(--radius-lille);
+  color: rgba(255, 255, 255, .72);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav a:hover { color: var(--hvid); background: rgba(255, 255, 255, .06); }
+.nav a.aktiv { color: var(--hvid); background: rgba(255, 255, 255, .12); }
+
+.top__hoejre { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--hvid);
+  color: var(--sort);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* Tal-mærker */
 .badge {
-  position: absolute;
-  top: -6px;
-  right: -6px;
+  display: inline-grid;
+  place-items: center;
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 10px;
-  background: #dc2626;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
-}
-
-/* Status: farve + tekst */
-.status {
-  display: inline-block;
-  padding: 2px 10px;
   border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
+  background: var(--roed);
+  color: var(--hvid);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
-.status-aaben { background: var(--status-aaben); }
-.status-afventer_modtagelse { background: var(--status-afventer_modtagelse); }
-.status-modtaget { background: var(--status-modtaget); }
-.status-ikke_tilgaengelig { background: var(--status-ikke_tilgaengelig); }
-.status-udloebet { background: var(--status-udloebet); }
+.badge--lys { background: rgba(255, 255, 255, .18); }
 
-/* Lister og tabeller */
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--linje); vertical-align: top; }
-th { font-size: 13px; color: var(--graa); text-transform: uppercase; letter-spacing: .03em; }
-.diskret { color: var(--graa); font-size: 14px; }
-
-/* Login-side */
-.login {
-  max-width: 420px;
-  margin: 10vh auto;
-}
-
-@media (max-width: 640px) {
-  main { padding: 12px; }
-  .topbjaelke { flex-wrap: wrap; padding: 12px; }
-}
-
-/* Varer på kundesedlen (US2-US4) */
-fieldset.vare {
-  border: 1px solid var(--linje);
-  border-radius: var(--radius);
-  padding: 12px 16px 4px;
-  margin: 0 0 16px;
-}
-fieldset.vare legend { font-weight: 700; padding: 0 6px; }
-fieldset.vare .fjernVare { margin-bottom: 12px; }
-.knapper { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
-
-/* Notifikationer i topbjælken (US7) */
+/* Notifikationer */
 .notifikationer { position: relative; }
+.ikonknap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .25);
+  background: transparent;
+  color: var(--hvid);
+  cursor: pointer;
+}
+.ikonknap:hover { background: rgba(255, 255, 255, .08); }
+.ikonknap .badge { position: absolute; top: -4px; right: -4px; }
 .notifikationliste {
   position: absolute;
   right: 0;
-  top: 52px;
+  top: calc(100% + 10px);
   width: min(380px, 90vw);
-  max-height: 60vh;
-  overflow-y: auto;
-  background: #fff;
-  color: #111827;
-  border: 1px solid var(--linje);
+  max-height: 440px;
+  overflow: auto;
+  background: var(--hvid);
+  color: var(--sort);
   border-radius: var(--radius);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .15);
-  z-index: 10;
+  box-shadow: 0 12px 40px rgba(17, 17, 17, .25);
+  padding: 8px;
 }
+.notifikationliste h3 { font-size: 13px; padding: 8px 10px; color: var(--tekst-3); text-transform: uppercase; letter-spacing: .08em; }
 .notifikationliste button {
   display: block;
   width: 100%;
   text-align: left;
-  background: #fff;
-  color: #111827;
-  border: none;
-  border-bottom: 1px solid var(--linje);
-  border-radius: 0;
-  min-height: auto;
-  padding: 10px 14px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-lille);
+  padding: 10px 12px 10px 22px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--tekst-2);
+  cursor: pointer;
+  position: relative;
+}
+.notifikationliste button:hover { background: var(--flade); }
+.notifikationliste button.ulaest { color: var(--sort); font-weight: 600; }
+.notifikationliste button.ulaest::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 17px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--roed);
+}
+.notifikationliste .tid { display: block; font-size: 12px; font-weight: 400; color: var(--tekst-3); }
+.notifikationliste .tom { padding: 16px; color: var(--tekst-3); }
+
+/* ---------- Knapper ---------- */
+
+button { font: inherit; }
+.knap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: var(--radius-lille);
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.knap:disabled { opacity: .45; cursor: not-allowed; }
+.knap--roed { background: var(--roed); color: var(--hvid); }
+.knap--roed:hover:not(:disabled) { background: var(--roed-moerk); }
+.knap--sort { background: var(--sort); color: var(--hvid); }
+.knap--sort:hover:not(:disabled) { background: #2a2a2a; }
+.knap--kant { background: var(--hvid); color: var(--sort); border-color: var(--linje); }
+.knap--kant:hover:not(:disabled) { border-color: var(--sort); }
+.knap--lys-kant { background: transparent; color: var(--hvid); border-color: rgba(255, 255, 255, .3); padding: 9px 16px; font-size: 14px; }
+.knap--lys-kant:hover { border-color: var(--hvid); }
+.knap--lille { padding: 8px 14px; font-size: 13px; }
+.knap--bred { width: 100%; }
+.tekstknap {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--roed);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Layout ---------- */
+
+main { max-width: 1240px; margin: 0 auto; padding: 40px 24px 80px; }
+.side { animation: ind .2s ease-out; }
+@keyframes ind { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.side-hoved { margin-bottom: 28px; }
+.side-hoved--raekke { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+
+.kort {
+  background: var(--hvid);
+  border-radius: var(--radius);
+  box-shadow: var(--skygge);
+  padding: 24px;
+}
+.kort + .kort { margin-top: 16px; }
+.kort__titel { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+.kort__titel .hoejre { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--tekst-3); }
+.trin-nr {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sort);
+  color: var(--hvid);
+  font-size: 13px;
+  font-weight: 700;
+  flex: none;
+}
+
+.sektion-titel { font-size: 22px; font-weight: 800; margin: 44px 0 4px; }
+.sektion-intro { color: var(--tekst-2); margin: 0 0 16px; font-size: 14px; }
+
+/* ---------- Oversigt: store handlingskort ---------- */
+
+.handlingskort {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.hkort {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 300px;
+  padding: 28px;
+  border-radius: 20px;
+  text-decoration: none;
+  background: var(--hvid);
+  box-shadow: var(--skygge);
+  transition: transform .15s, box-shadow .15s;
+}
+.hkort:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(17, 17, 17, .12); }
+.hkort--roed { background: var(--roed); color: var(--hvid); }
+.hkort--sort { background: var(--sort); color: var(--hvid); }
+.hkort__ikon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--flade);
+}
+.hkort--roed .hkort__ikon { background: rgba(255, 255, 255, .18); }
+.hkort--sort .hkort__ikon { background: rgba(255, 255, 255, .1); }
+.hkort__maerke { position: absolute; top: 28px; right: 28px; }
+.hkort__titel { font-size: 40px; margin-top: auto; }
+.hkort__tekst { margin: 8px 0 22px; opacity: .85; }
+.hkort__cta { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.hkort:not(.hkort--roed):not(.hkort--sort) .hkort__cta { color: var(--roed); }
+
+/* Statusfelter (tæller) */
+.statusfelter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.statusfelt {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 20px;
+  background: var(--hvid);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  box-shadow: var(--skygge);
+  text-decoration: none;
+  transition: border-color .15s;
+}
+.statusfelt:hover { border-color: var(--sort); }
+.statusfelt__top { display: flex; justify-content: space-between; align-items: flex-start; }
+.statusfelt__tal { font-family: var(--font-display); font-size: 44px; font-weight: 800; line-height: .9; }
+.statusfelt__navn { font-weight: 600; font-size: 14px; }
+.statusfelt__ikon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--flade); }
+.statusfelt--fremhaev { background: var(--sort); color: var(--hvid); }
+.statusfelt--fremhaev .statusfelt__ikon { background: rgba(255, 255, 255, .12); }
+
+/* ---------- Vare-kort (overskrift = varenavn) ---------- */
+
+.kortliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.vkort {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: var(--hvid);
+  border-radius: var(--radius);
+  box-shadow: var(--skygge);
+  border: 1px solid transparent;
+  text-decoration: none;
+  transition: border-color .15s, transform .15s;
+}
+a.vkort:hover { border-color: var(--sort); transform: translateY(-1px); }
+.vkort--daempet { opacity: .7; }
+.vkort__top { display: flex; gap: 14px; align-items: flex-start; }
+.vkort__ikon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--flade);
+}
+.vkort__navn { font-size: 17px; font-weight: 700; line-height: 1.25; }
+.vkort__detaljer { font-size: 13px; color: var(--tekst-2); margin-top: 2px; }
+.vkort__status { margin-left: auto; flex: none; }
+.vkort__bund { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--tekst-2); }
+.vkort__bund .pil { margin-left: auto; color: var(--tekst-3); }
+.vkort__bund svg { flex: none; }
+.vkort__kunde { font-weight: 600; color: var(--sort); flex: none; white-space: nowrap; }
+.vkort__fod { display: block; font-size: 12px; color: var(--tekst-3); }
+.vkort__bund > div { flex: 1; min-width: 0; line-height: 1.35; }
+.vkort__handling {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 0 -4px;
+  border-radius: var(--radius-lille);
+  background: var(--roed-lys);
+  color: var(--roed);
+  font-size: 13px;
+  font-weight: 700;
+}
+.vkort__citat {
+  font-size: 13px;
+  color: var(--tekst-2);
+  background: var(--flade);
+  border-radius: var(--radius-lille);
+  padding: 8px 12px;
+}
+.vkort__knapper { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+
+/* Fremdrift i 5 trin */
+.fremdrift { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.fremdrift span { height: 4px; border-radius: 2px; background: var(--flade-2); }
+.fremdrift span.fyldt { background: var(--roed); }
+.fremdrift--slut span.fyldt { background: var(--sort); }
+.fremdrift--graa span.fyldt { background: var(--tekst-3); }
+
+/* Status-piller */
+.pille {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--flade);
+  color: var(--tekst-2);
+}
+.pille::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pille--ny { background: var(--roed-lys); color: var(--roed); }
+.pille--afventer { background: var(--hvid); color: var(--sort); box-shadow: inset 0 0 0 1px var(--sort); }
+.pille--paavej { background: var(--sort); color: var(--hvid); }
+.pille--klar { background: var(--roed); color: var(--hvid); }
+.pille--faerdig { background: var(--flade-2); color: var(--sort); }
+.pille--ikke { background: var(--flade); color: var(--tekst-3); }
+
+/* Filter-chips og søgning */
+.vaerktoejer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--linje);
+  background: var(--hvid);
+  color: var(--sort);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip .antal { color: var(--tekst-3); font-weight: 600; }
+.chip.aktiv { background: var(--sort); border-color: var(--sort); color: var(--hvid); }
+.chip.aktiv .antal { color: rgba(255, 255, 255, .6); }
+.soeg { position: relative; margin-left: auto; min-width: 260px; flex: 0 1 340px; }
+.soeg svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--tekst-3); }
+.soeg input { padding-left: 40px; border-radius: 999px; }
+
+.tom-tilstand {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 48px 24px;
+  border: 2px dashed var(--linje);
+  border-radius: var(--radius);
+  color: var(--tekst-3);
+}
+.tom-tilstand strong { display: block; color: var(--sort); font-size: 16px; margin-bottom: 4px; }
+
+/* ---------- Formularer ---------- */
+
+label, .etiket { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.etiket .krav, label .krav { color: var(--roed); }
+.etiket .valgfri, label .valgfri { color: var(--tekst-3); font-weight: 500; }
+input, select, textarea {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--sort);
+  background: var(--hvid);
+  border: 1px solid var(--linje);
+  border-radius: var(--radius-lille);
+  transition: border-color .15s, box-shadow .15s;
+}
+input::placeholder, textarea::placeholder { color: #a5a5a5; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
+  outline: none;
+  border-color: var(--sort);
+  box-shadow: 0 0 0 3px rgba(182, 26, 30, .18);
+}
+textarea { resize: vertical; min-height: 90px; }
+.felt { margin-bottom: 16px; }
+.felt:last-child { margin-bottom: 0; }
+.hjaelp { font-size: 12px; color: var(--tekst-3); margin-top: 6px; }
+.raekke { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 16px; }
+.raekke--2-1 { grid-template-columns: 2fr 2fr 1fr; }
+
+.felt.fejl input, .felt.fejl select, .felt.fejl textarea { border-color: var(--roed); background: var(--roed-lys); }
+.felt.fejl .valggruppe { box-shadow: 0 0 0 2px var(--roed); border-radius: var(--radius-lille); }
+.feltfejl { color: var(--roed); font-size: 13px; font-weight: 600; margin-top: 6px; }
+
+.fejlboks {
+  background: var(--roed-lys);
+  color: var(--roed);
+  border-left: 4px solid var(--roed);
+  padding: 12px 16px;
+  border-radius: var(--radius-lille);
+  margin-bottom: 16px;
+  font-weight: 600;
   font-size: 14px;
 }
-.notifikationliste button:hover { background: #f3f4f6; }
-.notifikationliste button.ulaest { font-weight: 700; background: #eff6ff; }
-.notifikationliste .tom { padding: 14px; color: var(--graa); }
+.fejlboks ul { margin: 6px 0 0; padding-left: 18px; font-weight: 500; }
+.infoboks {
+  background: var(--flade);
+  border-radius: var(--radius-lille);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--tekst-2);
+  display: flex;
+  gap: 10px;
+}
 
-/* Kundesedler og forespørgsler */
-.kundeseddel {
+/* Kategori-fliser */
+.fliser, .fliser.valggruppe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.flise { position: relative; }
+.flise input { position: absolute; opacity: 0; pointer-events: none; }
+.flise span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 8px;
+  border: 1px solid var(--linje);
+  border-radius: var(--radius-lille);
+  background: var(--flade);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.flise span:hover { border-color: var(--sort); }
+.flise input:checked + span { background: var(--sort); border-color: var(--sort); color: var(--hvid); }
+.flise input:focus-visible + span { box-shadow: 0 0 0 3px rgba(182, 26, 30, .25); }
+
+/* Størrelse / køn som chips */
+.valggruppe { display: flex; flex-wrap: wrap; gap: 6px; }
+.valg { position: relative; }
+.valg input { position: absolute; opacity: 0; pointer-events: none; }
+.valg span {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  padding: 9px 12px;
+  border: 1px solid var(--linje);
+  border-radius: 8px;
+  background: var(--hvid);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.valg span:hover { border-color: var(--sort); }
+.valg input:checked + span { background: var(--sort); border-color: var(--sort); color: var(--hvid); }
+.valg input:focus-visible + span { box-shadow: 0 0 0 3px rgba(182, 26, 30, .25); }
+
+/* ---------- Ny kundeseddel ---------- */
+
+.formlayout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.vareblok {
   border: 1px solid var(--linje);
   border-radius: var(--radius);
-  padding: 14px 16px;
+  padding: 20px;
   margin-bottom: 14px;
 }
-.kundeseddel.fremhaevet { outline: 3px solid var(--status-aaben); }
-.kundeseddel h3 { margin: 0 0 4px; font-size: 16px; }
-.kundeseddel .vare-raekke {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--linje);
+.vareblok__hoved { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.vareblok__hoved h3 { font-size: 15px; }
+.vareblok__hoved .fjern { margin-left: auto; }
+.vareblok__kategorifelter:empty { display: none; }
+.vareblok__kategorifelter { margin: 4px 0 16px; }
+.infoboks svg, .vkort__handling svg { flex: none; }
+.tilfoej-vare {
+  width: 100%;
+  padding: 16px;
+  border: 2px dashed var(--linje);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--roed);
+  font-weight: 700;
+  cursor: pointer;
 }
-.kundeseddel .vare-raekke:first-of-type { border-top: none; }
-.kundeseddel .handlinger { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.kundeseddel .handlinger input { width: 240px; }
-.sms-liste { margin-top: 8px; font-size: 14px; }
-.sms-liste li { margin-bottom: 4px; }
-.sms-fejl { color: var(--fejl); }
+.tilfoej-vare:hover { border-color: var(--roed); background: var(--roed-lys); }
+
+.kvittering-kort { position: sticky; top: 96px; }
+.kvittering-kort .kort { padding: 0; overflow: hidden; }
+.kvittering__hoved { background: var(--sort); color: var(--hvid); padding: 18px 22px; }
+.kvittering__hoved .display { font-size: 26px; }
+.kvittering__krop { padding: 18px 22px; }
+.kv-raekke { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 6px 0; }
+.kv-raekke span:first-child { color: var(--tekst-3); }
+.kv-raekke span:last-child { font-weight: 600; text-align: right; }
+.kv-varer { list-style: none; margin: 10px 0 0; padding: 12px 0 0; border-top: 1px dashed var(--linje); }
+.kv-varer li { display: flex; gap: 10px; padding: 8px 0; font-size: 14px; }
+.kv-varer .nr { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--flade-2); font-size: 11px; font-weight: 700; }
+.kv-varer .tom { color: var(--tekst-3); font-style: italic; }
+.kv-varer small { display: block; color: var(--tekst-3); font-size: 12px; }
+.kvittering__fod { padding: 18px 22px; border-top: 1px solid var(--linje); background: var(--flade); }
+.kvittering__fod .infoboks { background: none; padding: 0 0 12px; }
+
+/* Kvittering efter afsendelse */
+.sendt {
+  text-align: center;
+  max-width: 640px;
+  margin: 20px auto 0;
+}
+.sendt__ikon { display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--roed); color: var(--hvid); margin-bottom: 16px; }
+.sendt .kortliste { text-align: left; margin: 24px 0; grid-template-columns: 1fr; }
+
+/* ---------- Sagsside: følg en vare fra start til slut ---------- */
+
+.tilbage { display: inline-flex; align-items: center; gap: 6px; color: var(--tekst-2); font-weight: 600; font-size: 14px; text-decoration: none; margin-bottom: 20px; }
+.tilbage:hover { color: var(--sort); }
+.sag-hoved { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 28px; }
+.sag-hoved .vkort__ikon { width: 64px; height: 64px; border-radius: 16px; background: var(--hvid); box-shadow: var(--skygge); }
+.sag-hoved .display { font-size: clamp(34px, 4.6vw, 56px); }
+.sag-hoved__meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; color: var(--tekst-2); }
+.sag-hoved__nr { margin-left: auto; color: var(--tekst-3); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.sag-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+
+.tidslinje { list-style: none; margin: 0; padding: 0; }
+.tidslinje li { position: relative; display: flex; gap: 16px; padding-bottom: 26px; }
+.tidslinje li:last-child { padding-bottom: 0; }
+.tidslinje li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 38px;
+  bottom: 2px;
+  width: 2px;
+  background: var(--flade-2);
+}
+.tidslinje li.faerdig:not(:last-child)::after { background: var(--sort); }
+.tl-prik {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--flade);
+  color: var(--tekst-3);
+  z-index: 1;
+}
+.faerdig .tl-prik { background: var(--sort); color: var(--hvid); }
+.aktuel .tl-prik { background: var(--roed); color: var(--hvid); box-shadow: 0 0 0 6px var(--roed-lys); }
+.stop .tl-prik { background: var(--tekst-3); color: var(--hvid); }
+.tl-titel { font-weight: 700; padding-top: 6px; }
+.kommende .tl-titel { color: var(--tekst-3); font-weight: 600; }
+.tl-tekst { font-size: 13px; color: var(--tekst-2); }
+.aktuel .tl-tekst { color: var(--roed); font-weight: 600; }
+.tl-citat { margin-top: 6px; font-size: 13px; font-style: italic; color: var(--tekst-2); border-left: 2px solid var(--linje); padding-left: 10px; }
+
+.svarliste { list-style: none; margin: 0; padding: 0; }
+.svarliste li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--flade-2); font-size: 14px; }
+.svarliste li:first-child { border-top: 0; }
+.svar-ikon { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--flade); color: var(--tekst-3); }
+.svar-ja .svar-ikon { background: var(--sort); color: var(--hvid); }
+.svar-nej .svar-ikon { background: var(--flade-2); color: var(--sort); }
+.svarliste .butiknavn { font-weight: 600; }
+.svarliste .svartekst { margin-left: auto; text-align: right; color: var(--tekst-3); font-size: 13px; }
+.svar-ja .svartekst { color: var(--sort); font-weight: 600; }
+
+.info-tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
+.info-tabel th { text-align: left; font-size: 14px; font-weight: 500; color: var(--tekst-3); text-transform: none; letter-spacing: 0; padding: 7px 0; width: 42%; border: 0; }
+.info-tabel td { text-align: right; font-weight: 600; padding: 7px 0; border: 0; }
+
+.soeskende { list-style: none; margin: 0; padding: 0; }
+.soeskende a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 0 -12px; border-radius: var(--radius-lille); text-decoration: none; font-size: 14px; }
+.soeskende a:hover { background: var(--flade); }
+.soeskende a.denne { background: var(--flade); font-weight: 700; }
+.soeskende .pille { margin-left: auto; }
+
+.sms-liste { list-style: none; margin: 0; padding: 0; }
+.sms-liste li { padding: 12px 0; border-top: 1px solid var(--flade-2); font-size: 13px; }
+.sms-liste li:first-child { border-top: 0; }
+.sms-boble { background: var(--flade); border-radius: 14px 14px 14px 4px; padding: 10px 12px; margin-top: 6px; color: var(--tekst-2); }
+.sms-fejl { color: var(--roed); font-weight: 600; }
+
+.handlingsbar {
+  position: sticky;
+  bottom: 16px;
+  margin-top: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px 14px 22px;
+  background: var(--sort);
+  color: var(--hvid);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(17, 17, 17, .25);
+}
+.handlingsbar p { margin: 0; font-size: 14px; }
+.handlingsbar .knap { margin-left: auto; }
+
+.fremhaevet { animation: blink 2.4s ease-out; }
+@keyframes blink { 0%, 40% { box-shadow: 0 0 0 3px var(--roed); } 100% { box-shadow: var(--skygge); } }
+
+/* ---------- Dialoger ---------- */
 
 dialog {
-  width: min(560px, 94vw);
-  border: none;
-  border-radius: var(--radius);
-  padding: 20px 24px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, .3);
+  width: min(520px, calc(100vw - 32px));
+  border: 0;
+  border-radius: 20px;
+  padding: 0;
+  color: var(--sort);
+  box-shadow: 0 24px 64px rgba(17, 17, 17, .35);
 }
-dialog::backdrop { background: rgba(0, 0, 0, .4); }
+dialog::backdrop { background: rgba(17, 17, 17, .55); }
+.dialog__krop { padding: 28px; }
+.dialog__krop h2 { font-size: 22px; font-weight: 800; }
+.dialog__krop > p { color: var(--tekst-2); margin: 6px 0 18px; }
+.dialog__vare { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: var(--radius); background: var(--flade); margin-bottom: 18px; }
+.dialog__vare .vkort__ikon { background: var(--hvid); }
+.dialog__knapper { display: grid; gap: 10px; margin-top: 18px; }
+.dialog__knapper--2 { grid-template-columns: 1fr 1fr; }
+.dialog__ikon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--roed-lys); color: var(--roed); margin: 0 auto 14px; }
+.centreret { text-align: center; }
+.jn-valg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.jn-valg label { margin: 0; }
+.jn-valg input { position: absolute; opacity: 0; pointer-events: none; }
+.jn-valg span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--linje);
+  border-radius: var(--radius-lille);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+.jn-valg input:checked + span { background: var(--sort); border-color: var(--sort); color: var(--hvid); }
+.tegn { display: flex; justify-content: space-between; font-size: 12px; color: var(--tekst-3); margin-top: 6px; }
+.modtager { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--radius); background: var(--flade); margin-bottom: 14px; font-size: 14px; }
+.modtager .avatar { background: var(--roed-lys); color: var(--roed); }
 
-/* Ledelsens nøgletal (US13, US14) */
-.noegletal-kort { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-.noegletal-kort .kort { margin: 0; text-align: center; }
-.noegletal-kort .tal { font-size: 32px; font-weight: 700; color: var(--groen); }
-.noegletal-tabeller { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-tr.valgt td { font-weight: 700; background: #ecfdf3; }
+/* ---------- Login ---------- */
+
+.login-side { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; background: var(--hvid); }
+.login-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--sort);
+  color: var(--hvid);
+  padding: 56px;
+  display: flex;
+  flex-direction: column;
+}
+.login-hero .logo__navn { font-size: 34px; }
+.login-hero__tekst { margin-top: auto; max-width: 480px; position: relative; z-index: 1; }
+.login-hero__tekst .display { font-size: clamp(48px, 6vw, 84px); }
+.login-hero__tekst .display em { font-style: normal; color: var(--roed); }
+.login-hero__tekst p { color: rgba(255, 255, 255, .7); font-size: 17px; margin: 18px 0 0; }
+.login-hero__streg { width: 64px; height: 5px; background: var(--roed); margin: 0 0 24px; border-radius: 3px; }
+.login-hero__trin { display: flex; gap: 8px; margin-top: 40px; flex-wrap: wrap; }
+.login-hero__trin span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2); color: rgba(255, 255, 255, .8); }
+.login-hero__trin span:first-child { background: var(--roed); border-color: var(--roed); color: var(--hvid); }
+.login-form-omraade { display: grid; place-items: center; padding: 48px 24px; }
+.login-form { width: 100%; max-width: 420px; }
+.login-form h1 { font-size: 44px; margin-bottom: 6px; }
+.login-form > p { color: var(--tekst-2); margin: 0 0 24px; }
+.segment { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--flade); border-radius: 12px; margin-bottom: 20px; }
+.segment button { border: 0; background: transparent; padding: 10px; border-radius: 9px; font-weight: 700; color: var(--tekst-2); cursor: pointer; }
+.segment button.aktiv { background: var(--hvid); color: var(--sort); box-shadow: 0 1px 3px rgba(17, 17, 17, .12); }
+
+/* ---------- Ledelse ---------- */
+
+.filterlinje { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; }
+.noegletal-kort { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; }
+.noegletal-kort .kort { margin: 0; }
+.noegletal-kort .kort:first-child { background: var(--sort); color: var(--hvid); }
+.noegletal-kort .kort:first-child .diskret { color: rgba(255, 255, 255, .6); }
+.noegletal-kort .tal { font-family: var(--font-display); font-weight: 800; font-size: 56px; line-height: 1; margin-top: 10px; }
+.noegletal-tabeller { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+.noegletal-tabeller .kort, .noegletal-tabeller + .kort { margin-top: 0; }
+.noegletal-tabeller + .kort { margin-top: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--tekst-3); text-transform: uppercase; letter-spacing: .06em; padding: 8px 6px; border-bottom: 1px solid var(--linje); }
+td { padding: 10px 6px; border-bottom: 1px solid var(--flade-2); }
+tr:last-child td { border-bottom: 0; }
+tr.valgt td { background: var(--roed-lys); font-weight: 700; }
+.status { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--flade); }
+.status-aaben { background: var(--hvid); box-shadow: inset 0 0 0 1px var(--sort); }
+.status-afventer_modtagelse { background: var(--sort); color: var(--hvid); }
+.status-modtaget { background: var(--roed); color: var(--hvid); }
+.status-ikke_tilgaengelig, .status-udloebet { color: var(--tekst-3); }
+
+/* ---------- Mindre skærme ---------- */
+
+@media (max-width: 1080px) {
+  .formlayout, .sag-layout { grid-template-columns: 1fr; }
+  .kvittering-kort { position: static; }
+  .statusfelter { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 900px) {
+  .top__inner { flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
+  .nav { order: 3; width: 100%; margin: 0; overflow-x: auto; }
+  .handlingskort, .noegletal-kort, .noegletal-tabeller { grid-template-columns: 1fr; }
+  .hkort { min-height: 220px; }
+  .login-side { grid-template-columns: 1fr; }
+  .login-hero { padding: 32px 24px; min-height: 260px; }
+  main { padding: 28px 16px 64px; }
+  .soeg { margin-left: 0; flex-basis: 100%; }
+  .raekke--2-1 { grid-template-columns: 1fr 1fr; }
+  .filterlinje { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .kortliste { grid-template-columns: 1fr; }
+  .fliser { gap: 6px; }
+  .butik-chip, .avatar { display: none; }
+  .sag-hoved { flex-direction: column; gap: 12px; }
+  .handlingsbar { flex-direction: column; align-items: stretch; }
+  .handlingsbar .knap { margin-left: 0; }
+}
