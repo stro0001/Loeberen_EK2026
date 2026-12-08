@@ -5,7 +5,7 @@ const { kraeverButik, kraeverLedelse } = require('./middleware/adgang');
 
 // Adgang (FR-003). Monteres i app.js FØR kontraktvalideringen, så en forkert rolle altid giver 401/403.
 const adgang = express.Router();
-adgang.use(['/kundesedler', '/forespoergsler', '/varelinjer', '/notifikationer', '/sms'], kraeverButik);
+adgang.use(['/kundesedler', '/forespoergsler', '/varelinjer', '/varer', '/notifikationer', '/sms'], kraeverButik);
 adgang.use('/noegletal', kraeverLedelse);
 
 const router = express.Router();
@@ -21,5 +21,6 @@ router.use(require('./varelinjeController')); // US5, US8
 router.use(require('./notifikationController')); // US7
 router.use(require('./smsController')); // US9, US10
 router.use(require('./noegletalController')); // US13, US14
+router.use(require('./vareController')); // US3 (FR-011b varekatalog)
 
 module.exports = { routes: router, adgang };

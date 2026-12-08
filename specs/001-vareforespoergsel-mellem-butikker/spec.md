@@ -33,6 +33,16 @@
 - Q: Hvad viser nøgletallene for én butik, og hvordan afgrænses perioden? *(besluttet under implementering, kan ændres af gruppen)* → A: For én butik tæller forespørgsler, mest efterspurgte varer, statusfordeling og gennemsnitlig tid kun de kundesedler, butikken selv har oprettet. Forsendelser er de varer, butikken har sendt. "Sender mest" og "modtager mest" viser altid alle 7 butikker, og den valgte butik fremhæves, så den kan sammenlignes. Perioden afgrænses på kundesedlens oprettelsesdato, og både fra- og til-datoen tæller med.
 - Q: Skal de historiske forespørgsler fra Løberens nuværende Google Sheet importeres? → A: Nej. Arket bruges kun som forlæg for, hvordan det nye system skal se ud (felter og arbejdsgang), og ligger i `Metoder/Vareudveksling.xlsx`. Systemet starter tomt. US15 og FR-030 til FR-031 udgår.
 
+### Session 2026-12-08 (frontend-redesign)
+
+- Q: Skal man skrive sit navn ved login? → A: Nej. Der logges ind som butik (eller Ledelse) med kun butik og adgangskode. Sessionens navn er butikkens navn (eller "Ledelse"). Erstatter navnedelen af afklaringen fra 2026-12-07 (plan).
+- Q: Hvilke regler gælder for felterne på kundesedlen? → A: Kundens navn må ikke indeholde tal. Telefon er kun tal: 8 cifre (dansk) som standard, eller + og landekode. Varenummer er kun tal. Initialer er kun bogstaver og gemmes med store bogstaver.
+- Q: Skal der være et køn til børn? → A: Ja, "Junior" tilføjes ved siden af Herre, Dame og Unisex.
+- Q: Hvad skal standard-SMS'en sige? → A: "Hej {navn}. / Så er {varer} kommet hjem til dig. Klar til afhentning her i butikken. God dag. / Mvh Løberen {butik}".
+- Q: Skal login stadig acceptere en vilkårlig adgangskode (fokusområde 9)? → A: Nej. Hver af de 7 butikker og Ledelse har sin egen adgangskode. Den gemmes kun som saltet hash (scrypt) i `.env`, aldrig i klartekst eller i git. Forkert adgangskode afvises med 401. Personlige brugere er stadig fravalgt, da butikkens medarbejdere deler kassen. Erstatter afklaringen om "vilkårlig adgangskode" fra 2026-12-07.
+- Q: Hvordan vises mest efterspurgte varer og statusfordelingen hos ledelsen? → A: Top 5 i stedet for top 10, opgjort pr. varenummer og kategori uden varenavn, da varenavnet skrives forskelligt fra butik til butik (store og små bogstaver mv.). Statusfordelingen vises som cirkeldiagram over de afsluttede forløb: modtaget, udløbet og ikke tilgængelig. Ændret samme dag: varenavnet vises igen, da varekataloget (FR-011b) sikrer ét navn pr. varenummer.
+- Q: Skal et varenummer altid have samme varenavn? → A: Ja. Første gang et varenummer bruges, skriver medarbejderen navnet, og det huskes, når kundesedlen sendes. Derefter slås nummeret op, mens det skrives, og navnet udfyldes og låses automatisk. Alle butikker må rette et forkert navn. Rettelsen gælder alle steder (også gamle kundesedler og nøgletal) og gemmes med butik og tidspunkt. Kategorien hører ikke til varenummeret. Skriver to butikker samme nye nummer samtidig, vinder den, der sender først.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Alle user stories følger CCC og INVEST (constitution afsnit 5). Hver story har en **Card**-sætning,
@@ -49,25 +59,28 @@ hver story kan testes alene. Hvilke krav hver story dækker, står i
 **Card**: Som medarbejder i en butik ønsker jeg at logge på som min butik, så alt, hvad jeg
 opretter og svarer, bliver registreret på min butik.
 
-Login er simuleret: medarbejderen vælger sin butik og skriver et vilkårligt navn og password. Der er
-ingen faste brugere eller passwords. Med butiksrollen har man kun adgang til butiksfunktionerne.
+Medarbejderen vælger sin butik og skriver butikkens adgangskode. Hver butik har sin egen
+adgangskode, og der er ingen personlige brugere. Med butiksrollen har man kun adgang til butiksfunktionerne.
 
 **Why this priority**: Alle andre butiksfunktioner skal vide, hvilken butik brugeren er fra.
 
 **Afhænger af**: Ingen.
 
-**Independent Test**: Log på som hver af de syv butikker med et vilkårligt navn og password, og
+**Independent Test**: Log på som hver af de syv butikker med butikkens adgangskode, og
 kontrollér at systemet viser den rigtige butik, og at ledelsens nøgletal ikke kan åbnes.
 
 **Acceptance Scenarios**:
 
-1. **Given** Roskilde er valgt, og der er skrevet et vilkårligt navn og password, **When**
+1. **Given** Roskilde er valgt, og der er skrevet Roskildes adgangskode, **When**
    medarbejderen logger på, **Then** er de logget på som Roskilde og har adgang til kundesedler,
    forespørgsler, svar og modtagelse.
-2. **Given** der ikke er valgt en butik, eller navn eller password er tomt, **When** der forsøges at
+2. **Given** der ikke er valgt en butik, eller adgangskoden er tom, **When** der forsøges at
    logge på, **Then** afvises login med en besked om, hvad der mangler.
 3. **Given** en medarbejder er logget på som butik, **When** de forsøger at åbne ledelsens nøgletal,
    **Then** nægtes adgangen.
+4. **Given** Roskilde er valgt, og adgangskoden er forkert (fx en anden butiks), **When** der
+   forsøges at logge på, **Then** afvises login med 401 "Forkert adgangskode", og der oprettes
+   ingen session.
 
 ---
 
@@ -125,11 +138,17 @@ og at kun gyldige størrelser kan vælges.
 2. **Given** kategorien løbesko er valgt, **When** størrelsen angives, **Then** kan der kun vælges en
    US-skostørrelse.
 3. **Given** kategorien løbesko eller løbetøj er valgt, **When** varen udfyldes, **Then** skal køn
-   vælges blandt Herre, Dame og Unisex, og farve kan angives valgfrit.
+   vælges blandt Herre, Dame, Unisex og Junior, og farve kan angives valgfrit.
 4. **Given** kategorien tilbehør er valgt, **When** varen udfyldes, **Then** vises hverken størrelse,
    køn eller farve, men en fri note (fx farve eller "one size").
 5. **Given** en størrelse er valgt, **When** medarbejderen skifter kategori, **Then** nulstilles de
    kategori-specifikke felter.
+6. **Given** varenummeret er brugt før, **When** medarbejderen skriver det, **Then** udfyldes
+   varenavnet automatisk og kan ikke skrives anderledes. Er nummeret nyt, skriver medarbejderen
+   navnet, og det huskes, når kundesedlen sendes (FR-011b).
+7. **Given** et varenavn er forkert, **When** en vilkårlig butik retter det, **Then** vises det rettede
+   navn alle steder, varenummeret bruges, også på gamle kundesedler, og det gemmes, hvilken butik
+   der rettede og hvornår (FR-011b).
 
 ---
 
@@ -335,23 +354,25 @@ ja-svar, og kontrollér at varen bliver "udløbet", og at kunden får besked eft
 
 ### User Story 12 - Log på som ledelse (Priority: P3, Estimat: 2 SP)
 
-**Card**: Som leder ønsker jeg at logge på med rollen Ledelse og mit eget navn, så kun ledelsen har
+**Card**: Som leder ønsker jeg at logge på med rollen Ledelse, så kun ledelsen har
 adgang til kædens nøgletal.
 
-Login er simuleret som i US1: rollen Ledelse vælges, og der skrives et vilkårligt navn og password.
+Login som i US1: fanen Ledelse vælges, og der skrives ledelsens egen adgangskode.
 
 **Why this priority**: Forudsætning for nøgletallene, men butikkerne kan arbejde uden.
 
 **Afhænger af**: Ingen.
 
-**Independent Test**: Log på med rollen Ledelse og et vilkårligt navn og password, og kontrollér at
+**Independent Test**: Log på med rollen Ledelse og ledelsens adgangskode, og kontrollér at
 nøgletallene kan åbnes, og at butiksfunktionerne ikke kan.
 
 **Acceptance Scenarios**:
 
-1. **Given** rollen Ledelse er valgt, og der er skrevet et navn og password, **When** lederen logger
-   på, **Then** har de adgang til nøgletallene, og lederens navn vises.
-2. **Given** navn eller password er tomt, **When** der forsøges at logge på, **Then** afvises login.
+1. **Given** rollen Ledelse er valgt, og der er skrevet en adgangskode, **When** lederen logger
+   på, **Then** har de adgang til nøgletallene, og det fremgår, at de er logget på som Ledelse.
+2. **Given** adgangskoden er tom, **When** der forsøges at logge på, **Then** afvises login.
+3. **Given** adgangskoden er forkert, **When** der forsøges at logge på som Ledelse, **Then**
+   afvises login med 401, og nøgletallene kan ikke åbnes.
 
 ---
 
@@ -371,7 +392,7 @@ tallene stemmer med de kendte data.
 
 1. **Given** en leder er logget på, **When** de åbner nøgletallene, **Then** ser de antal
    forespørgsler, antal forsendelser, alle 7 butikker sorteret efter antal sendte varer, alle 7
-   butikker sorteret efter antal modtagne varer, de 10 mest efterspurgte varer (pr. varenummer og
+   butikker sorteret efter antal modtagne varer, de 5 mest efterspurgte varer (pr. varenummer og
    kategori), fordelingen på status og den gennemsnitlige tid fra oprettelse til ja-svar.
 2. **Given** en leder vælger en periode, **When** tallene vises, **Then** dækker de kun forespørgsler
    i den valgte periode.
@@ -443,8 +464,8 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 **Adgang og roller**
 
-- **FR-001**: Systemet MUST have et simuleret login, hvor brugeren vælger en rolle blandt de syv butikker (Roskilde, Lyngby, Hillerød, København, Aarhus, Vejle og Aalborg) eller Ledelse og skriver et vilkårligt navn og password. Login MUST afvises, hvis rolle, navn eller password mangler. Der findes ingen faste brugere eller passwords.
-- **FR-002**: Ved rollen Ledelse MUST det indtastede navn vises som lederens navn i sessionen.
+- **FR-001**: Systemet MUST have et login, hvor brugeren vælger en rolle blandt de syv butikker (Roskilde, Lyngby, Hillerød, København, Aarhus, Vejle og Aalborg) eller Ledelse og skriver rollens adgangskode. Hver rolle MUST have sin egen adgangskode. Login MUST afvises med 400, hvis rolle eller adgangskode mangler, og med 401, hvis adgangskoden er forkert eller ikke er sat op. Adgangskoder MUST kun gemmes som saltet hash (scrypt) i `.env`, aldrig i klartekst eller i git. Der findes ingen personlige brugere.
+- **FR-002**: Sessionen MUST vise den valgte rolle: butikkens navn eller "Ledelse".
 - **FR-003**: Butiksrollen MUST kun give adgang til butiksfunktioner (kundesedler, forespørgsler, svar og modtagelse). Ledelsesrollen MUST give adgang til nøgletal og ikke til butiksfunktioner.
 
 **Kundeseddel**
@@ -457,9 +478,11 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - **FR-009**: Løbesko MUST have en US-størrelse valgt fra en fast liste med US-skostørrelser.
 - **FR-010**: Tilbehør MUST have et fritekstfelt til en note (fx farve eller "one size") i stedet for størrelse, køn og farve.
 - **FR-010a**: Alle varer MUST have varenavn (påkrævet) og antal (påkrævet, standard 1) og MAY have en valgfri bemærkning (fx et link til varen på loeberen.dk).
-- **FR-010b**: Løbesko og løbetøj MUST have køn valgt blandt Herre, Dame og Unisex og MAY have en valgfri farve.
+- **FR-010b**: Løbesko og løbetøj MUST have køn valgt blandt Herre, Dame, Unisex og Junior og MAY have en valgfri farve.
 - **FR-010c**: Formularen MUST kun vise de felter, der hører til den valgte kategori.
 - **FR-011**: Systemet MUST afvise en kundeseddel, der mangler påkrævede felter, og vise hvad der mangler.
+- **FR-011a**: Systemet MUST afvise et kundenavn med tal, et telefonnummer der ikke er 8 cifre eller + og landekode efterfulgt af nummeret (i alt 8–15 cifre), et varenummer med andet end tal og initialer med andet end bogstaver. Initialer MUST gemmes med store bogstaver.
+- **FR-011b**: Systemet MUST have ét varenavn pr. varenummer (varekatalog). Er varenummeret brugt før, MUST navnet udfyldes automatisk og ikke kunne skrives anderledes på kundesedlen. Et nyt varenummer MUST gemmes med det indtastede navn, når kundesedlen sendes. Alle butikker MUST kunne rette et varenavn, rettelsen MUST gælde alle steder, varenummeret bruges, og systemet MUST gemme, hvilken butik der rettede og hvornår. Kategorien MUST NOT være bundet til varenummeret.
 
 **Forespørgsel og svar**
 
@@ -486,7 +509,7 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 **Ledelse og nøgletal**
 
-- **FR-026**: Ledelsen MUST kunne se nøgletal for hele kæden: antal forespørgsler, antal forsendelser, alle 7 butikker sorteret efter antal sendte varer, alle 7 butikker sorteret efter antal modtagne varer, de 10 mest efterspurgte varer (pr. varenummer og kategori), fordeling på status samt gennemsnitlig tid fra oprettelse til ja-svar.
+- **FR-026**: Ledelsen MUST kunne se nøgletal for hele kæden: antal forespørgsler, antal forsendelser, alle 7 butikker sorteret efter antal sendte varer, alle 7 butikker sorteret efter antal modtagne varer, de 5 mest efterspurgte varer (pr. varenummer og kategori, med varenavnet fra varekataloget, FR-011b), fordeling på status samt gennemsnitlig tid fra oprettelse til ja-svar.
 - **FR-027**: Ledelsen MUST kunne vælge en enkelt butik og se de samme nøgletal for den butik: forespørgsler, varer og tider for de kundesedler, butikken har oprettet, og forsendelser, butikken har sendt. Rangeringen af alle 7 butikker vises stadig, med den valgte butik fremhævet.
 - **FR-028**: Ledelsen MUST kunne afgrænse nøgletallene til en tidsperiode. Perioden gælder kundesedlens oprettelsesdato, og både fra- og til-datoen tæller med.
 
@@ -513,6 +536,8 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 | FR-005, FR-006, FR-007, FR-010a, FR-012 | US2 |
 | FR-008, FR-009, FR-010, FR-010b, FR-010c | US3 |
 | FR-011 | US2, US3, US4 |
+| FR-011a | US2 |
+| FR-011b | US3 |
 | FR-013, FR-014 | US5 |
 | FR-015, FR-016 | US6 |
 | FR-017, FR-018 | US7 |
@@ -531,7 +556,8 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - **Butik**: En af de syv butikker. Kan vælges som rolle ved login. Kan være oprettende (modtager) eller afsender.
 - **Session**: Den aktuelle bruger efter login: rolle (butik eller Ledelse) og det indtastede navn. Gemmes ikke som en fast bruger.
 - **Kundeseddel**: Oprettet af en butik med kundens navn og telefonnummer, medarbejderens initialer og tidspunkt. Indeholder én eller flere varelinjer.
-- **Varelinje**: En ønsket vare på en kundeseddel: kategori, varenummer, varenavn, antal og valgfri bemærkning. Løbesko og løbetøj har desuden størrelse (US-skostørrelse eller XS-XL), køn og valgfri farve. Tilbehør har i stedet en note. Har sin egen status (åben, afventer modtagelse, modtaget, ikke tilgængelig, udløbet) og eventuel afsender-butik.
+- **Vare**: Et varenummer og dets ene varenavn (varekatalog, FR-011b). Huskes første gang nummeret bruges og kan rettes af alle butikker. Har hvilken butik der oprettede og senest rettede navnet.
+- **Varelinje**: En ønsket vare på en kundeseddel: kategori, varenummer (navnet hentes fra Vare), antal og valgfri bemærkning. Løbesko og løbetøj har desuden størrelse (US-skostørrelse eller XS-XL), køn og valgfri farve. Tilbehør har i stedet en note. Har sin egen status (åben, afventer modtagelse, modtaget, ikke tilgængelig, udløbet) og eventuel afsender-butik.
 - **Forespørgsel**: Kundesedlens rundsending til de andre butikker. Har oprettelsestidspunkt, udløbsfrist (5 dage) og samlet status (åben eller afsluttet), afledt af varelinjernes status.
 - **Svar**: En butiks ja/nej på en bestemt varelinje med valgfri kommentar og tidspunkt.
 - **Notifikation**: Besked til en butik om en ny forespørgsel eller en statusændring. Kan være læst eller ulæst.
@@ -556,7 +582,7 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 - Kundens oplysninger på kundesedlen er navn og telefonnummer. Telefonnummeret er påkrævet, fordi kunden skal have SMS.
 - Alle syv butikker er med fra start, og der oprettes ikke nye butikker via systemet i denne version.
-- Login er en simulation uden faste brugere eller passwords (afklaret 2026-12-07). Rigtig autentificering er uden for denne version.
+- Login sker pr. rolle (butik eller Ledelse) med én adgangskode pr. rolle (afklaret 2026-12-08). Personlige brugere, glemt adgangskode og spærring efter mange forkerte forsøg er uden for denne version.
 - Medarbejderen identificeres alene ved initialer på kundesedlen og ved svar.
 - Notifikationer vises i systemet (fx et notifikationsikon/ulæste forespørgsler) og sendes ikke som e-mail eller SMS til butikkerne.
 - US-skostørrelser dækker de almindelige løbeskostørrelser (fx US 4 til US 15 i halve numre).

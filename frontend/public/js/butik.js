@@ -13,7 +13,7 @@ import { ikon } from './ikoner.js';
 const OPDATERING_MS = 20000; // research R11: synligt inden for 1 minut (SC-003, SC-004)
 
 const KATEGORI_TEKST = { loebesko: 'Løbesko', loebetoej: 'Løbetøj', tilbehoer: 'Tilbehør' };
-const KOEN_TEKST = { herre: 'Herre', dame: 'Dame', unisex: 'Unisex' };
+const KOEN_TEKST = { herre: 'Herre', dame: 'Dame', unisex: 'Unisex', junior: 'Junior' };
 const SMS_TYPE_TEKST = {
   afhentning: 'Klar til afhentning',
   ikke_tilgaengelig: 'Varer der ikke kunne skaffes',
@@ -95,7 +95,6 @@ function detaljer(v, { kategori = true } = {}) {
 }
 
 const fornavn = (navn) => (navn || '').trim().split(/\s+/)[0] || '';
-const initialer = (navn) => (navn || '').trim().split(/\s+/).slice(0, 2).map((d) => d[0]?.toUpperCase()).join('');
 
 function visFejlboks(boks, besked) {
   boks.textContent = besked;
@@ -202,13 +201,7 @@ async function start() {
   }
   const { session } = tilstand;
   document.getElementById('butikNavn').textContent = session.butik.navn;
-  const avatar = document.getElementById('brugerInitialer');
-  avatar.textContent = initialer(session.navn);
-  avatar.title = session.navn;
   document.getElementById('klokkeIkon').append(ikon('klokke', 18));
-  const time = new Date().getHours();
-  const goddag = time < 10 ? 'God morgen' : time < 18 ? 'Hej' : 'God aften';
-  document.getElementById('hilsen').textContent = `${goddag} ${fornavn(session.navn)}`.trim();
   document.getElementById('nyDato').textContent =
     `${session.butik.navn} · ${new Date().toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long' })}`;
   document.getElementById('kvButik').textContent = session.butik.navn;
@@ -266,7 +259,10 @@ function vis({ stille = false } = {}) {
   if (!stille && svarDialog.open) svarDialog.close(); // et svar hører til den side, det blev åbnet fra
   document.querySelectorAll('[data-visning]').forEach((s) => { s.hidden = s.dataset.visning !== navn; });
   document.querySelectorAll('.nav a').forEach((link) => {
-    link.classList.toggle('aktiv', link.dataset.side === (navn === 'sag' ? 'udgaaende' : navn));
+    const aktiv = link.dataset.side === (navn === 'sag' ? 'udgaaende' : navn);
+    link.classList.toggle('aktiv', aktiv);
+    if (aktiv) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   });
 
   if (navn === 'oversigt') visOversigt();
@@ -369,8 +365,8 @@ function visUdgaaende() {
     ...(vist.length
       ? vist.map(udgaaendeKort)
       : [soeg
-          ? tomTilstand('Ingen varer matcher søgningen', 'Prøv et andet varenavn, varenummer eller kundenavn.')
-          : tomTilstand('Ingen varer her', 'Der er ingen varer med denne status lige nu.')])
+          ? tomTilstand('Ingen varer matcher søgningen')
+          : tomTilstand('Ingen varer her')])
   );
 }
 
@@ -411,7 +407,7 @@ function visIndgaaende() {
   document.getElementById('indgaaendeListe').replaceChildren(
     ...(ubesvarede.length
       ? ubesvarede.map(({ f, v }) => indgaaendeKort(f, v))
-      : [tomTilstand('Ingen forespørgsler venter på jer', 'Når en anden butik leder efter en vare, dukker den op her.')])
+      : [tomTilstand('Ingen forespørgsler venter på jer')])
   );
   document.getElementById('besvaretBlok').hidden = !besvarede.length;
   document.getElementById('besvaretListe').replaceChildren(...besvarede.map(({ f, v }) => indgaaendeKort(f, v)));
@@ -802,9 +798,89 @@ function tilfoejVare() {
     blok.remove();
     nummererVarer();
   });
+  forbindVarekatalog(blok);
   vareContainer.append(blok);
   nummererVarer();
   return blok;
+}
+
+// Varekatalog (FR-011b): ét varenummer har ét varenavn. Kendes nummeret, udfyldes og låses navnet.
+// Alle butikker må rette et forkert navn, og rettelsen gælder alle steder.
+function forbindVarekatalog(blok) {
+  const nummer = blok.querySelector('[data-noegle="varenummer"]');
+  const navn = blok.querySelector('[data-noegle="varenavn"]');
+  const status = blok.querySelector('[data-varestatus]');
+  const ret = blok.querySelector('[data-ret-navn]');
+  const gem = blok.querySelector('[data-gem-navn]');
+  const fortryd = blok.querySelector('[data-fortryd-navn]');
+  let gemtNavn = null; // navnet fra kataloget, hvis nummeret er kendt
+  let senest = '';
+  let ventetid;
+
+  const visKnapper = (tilstand) => {
+    ret.hidden = tilstand !== 'kendt';
+    gem.hidden = fortryd.hidden = tilstand !== 'retter';
+  };
+  const udfyld = (vare) => {
+    gemtNavn = vare.varenavn;
+    navn.value = vare.varenavn;
+    navn.readOnly = true;
+    visKnapper('kendt');
+    const rettet = vare.rettetAf ? ` · rettet af ${vare.rettetAf.navn}` : '';
+    status.textContent = `Kendt varenummer: navnet er gemt${rettet}.`;
+    navn.dispatchEvent(new Event('input', { bubbles: true })); // opdatér kvitteringen
+  };
+
+  async function slaaOp() {
+    const vaerdi = nummer.value.trim();
+    if (vaerdi === senest) return;
+    senest = vaerdi;
+    if (!vaerdi) {
+      if (gemtNavn !== null) navn.value = '';
+      gemtNavn = null; navn.readOnly = false; visKnapper(); status.textContent = '';
+      return;
+    }
+    try {
+      const vare = await api(`/varer/${encodeURIComponent(vaerdi)}`);
+      if (nummer.value.trim() === vaerdi) udfyld(vare);
+    } catch (fejl) {
+      if (nummer.value.trim() !== vaerdi) return;
+      if (gemtNavn !== null) navn.value = ''; // navnet hørte til et andet nummer
+      gemtNavn = null;
+      navn.readOnly = false;
+      visKnapper();
+      status.textContent = fejl instanceof ApiFejl && fejl.status === 404
+        ? 'Nyt varenummer: navnet huskes, når kundesedlen sendes.'
+        : '';
+    }
+  }
+
+  nummer.addEventListener('input', () => { clearTimeout(ventetid); ventetid = setTimeout(slaaOp, 350); });
+  nummer.addEventListener('change', slaaOp);
+
+  ret.addEventListener('click', () => {
+    navn.readOnly = false;
+    visKnapper('retter');
+    status.textContent = 'Ret navnet. Det ændres alle steder, varenummeret bruges.';
+    navn.focus();
+    navn.select();
+  });
+  fortryd.addEventListener('click', () => udfyld({ varenavn: gemtNavn }));
+  gem.addEventListener('click', async () => {
+    try {
+      const vare = await api(`/varer/${encodeURIComponent(nummer.value.trim())}`, { metode: 'PATCH', data: { varenavn: navn.value } });
+      // Andre varer på sedlen med samme nummer får også det rettede navn
+      vareContainer.querySelectorAll('.vareblok').forEach((b) => {
+        if (b !== blok && b.querySelector('[data-noegle="varenummer"]').value.trim() === vare.varenummer) {
+          b.querySelector('[data-noegle="varenavn"]').value = vare.varenavn;
+        }
+      });
+      udfyld(vare);
+      status.textContent = 'Navnet er rettet alle steder.';
+    } catch (fejl) {
+      status.textContent = fejl.message;
+    }
+  });
 }
 
 document.getElementById('tilfoejVare').addEventListener('click', () => {
@@ -856,6 +932,21 @@ function opdaterKvittering() {
   gemKnap.textContent = data.varelinjer.length > 1 ? `Send ${data.varelinjer.length} forespørgsler` : 'Send forespørgsel';
 }
 
+// Inputregler (de samme regler tjekkes også i backend):
+// navn uden tal · telefon kun tal (og + foran til landekode) · varenummer kun tal · initialer kun bogstaver, store
+const INPUTREGLER = [
+  ['#kundeNavn', (v) => v.replace(/\d/g, '')],
+  ['#kundeTelefon', (v) => v.replace(/[^\d+ ]/g, '').replace(/(?!^)\+/g, '')],
+  ['[data-noegle="varenummer"]', (v) => v.replace(/\D/g, '')],
+  ['#initialer', (v) => v.replace(/[^\p{L}]/gu, '').toUpperCase()],
+];
+kundeseddelForm.addEventListener('input', (e) => {
+  for (const [vaelger, regel] of INPUTREGLER) {
+    if (!e.target.matches(vaelger)) continue;
+    const renset = regel(e.target.value);
+    if (renset !== e.target.value) e.target.value = renset;
+  }
+}, true); // capture: renses før kvitteringen opdateres
 kundeseddelForm.addEventListener('input', opdaterKvittering);
 kundeseddelForm.addEventListener('change', opdaterKvittering);
 

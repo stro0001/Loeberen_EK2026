@@ -21,7 +21,8 @@ app.post('/api/sms', (req, res) => {
   }
 
   const { til, afsender, tekst } = req.body || {};
-  if (typeof til !== 'string' || !/^(\+45)?\d{8}$/.test(til)) {
+  // Dansk nummer (8 cifre) eller + og landekode, ligesom en rigtig udbyder
+  if (typeof til !== 'string' || !/^(\d{8}|\+\d{8,15})$/.test(til)) {
     return res.status(400).json({ fejl: 'Ugyldigt nummer' });
   }
   if (typeof afsender !== 'string' || afsender.length < 1 || afsender.length > 11) {
@@ -38,7 +39,7 @@ app.post('/api/sms', (req, res) => {
 
   const besked = {
     id: `sms_${naesteId++}`,
-    til: til.startsWith('+45') ? til : `+45${til}`,
+    til: til.startsWith('+') ? til : `+45${til}`,
     afsender,
     tekst,
     modtaget: new Date().toISOString(),

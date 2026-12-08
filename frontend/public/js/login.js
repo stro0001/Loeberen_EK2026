@@ -1,11 +1,11 @@
 // PRÆSENTATIONSLAG: login-side (T039, US1 accept 1–2, US12)
-// Butik eller ledelse vælges med en knap. Som butik vælges butikken i listen; som ledelse sendes rollen LEDELSE.
+// To faner: Butik (vælg butik + adgangskode) og Ledelse (kun adgangskode).
 import { api, ApiFejl } from './api.js';
 
 const form = document.getElementById('loginForm');
 const rolleFelt = document.getElementById('rolle');
-const butikFelt = document.getElementById('butikFelt');
 const fejlboks = document.getElementById('fejlboks');
+const butikFelt = document.getElementById('butikFelt');
 let valgtRolle = 'butik';
 
 const sideForRolle = (rolle) => (rolle === 'ledelse' ? 'ledelse.html' : 'butik.html');
@@ -68,18 +68,13 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
   nulstilFejl();
 
-  const data = {
-    rolle: valgtRolle === 'ledelse' ? 'LEDELSE' : rolleFelt.value,
-    navn: form.navn.value.trim(),
-    password: form.password.value,
-  };
+  const data = { rolle: valgtRolle === 'ledelse' ? 'LEDELSE' : rolleFelt.value, password: form.password.value };
 
   // Tjek i browseren først, så brugeren straks ser, hvad der mangler
   const mangler = [];
   if (!data.rolle) mangler.push({ felt: 'rolle', besked: 'Vælg din butik' });
-  if (!data.navn) mangler.push({ felt: 'navn', besked: 'Skriv dit navn' });
-  if (!data.password) mangler.push({ felt: 'password', besked: 'Skriv en adgangskode' });
-  if (mangler.length) return visFejl('Udfyld alle felter for at logge ind', mangler);
+  if (!data.password) mangler.push({ felt: 'password', besked: 'Skriv adgangskoden' });
+  if (mangler.length) return visFejl('Udfyld begge felter for at logge ind', mangler);
 
   try {
     const session = await api('/auth/login', { metode: 'POST', data });

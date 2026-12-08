@@ -7,7 +7,8 @@ info:
     Filen kopieres til `backend/openapi.yaml`, serveres på `/api/docs` med swagger-ui-express og
     bruges af express-openapi-validator til at validere requests og responses.
 
-    Login er simuleret (US1, US12): vælg en rolle, og skriv et vilkårligt navn og password.
+    Login er simuleret (US1, US12): vælg en rolle (butik eller ledelse), og skriv et vilkårligt password.
+    Sessionens navn er butikkens navn (eller "Ledelse").
     Sessionen ligger i en httpOnly-cookie (`connect.sid`).
 servers:
   - url: http://localhost:3000/api
@@ -21,6 +22,7 @@ tags:
   - name: Kundesedler
   - name: Forespørgsler
   - name: Varelinjer
+  - name: Varer
   - name: SMS
   - name: Notifikationer
   - name: Nøgletal
@@ -64,6 +66,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
         '400': { $ref: '#/components/responses/Valideringsfejl' }
+        '401':
+          description: Forkert adgangskode for den valgte butik eller ledelsen
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fejl' }
 
   /auth/logout:
     post:
@@ -312,6 +319,47 @@ paths:
         '204': { description: OK }
         '404': { $ref: '#/components/responses/IkkeFundet' }
 
+  /varer/{varenummer}:
+    parameters:
+      - name: varenummer
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 50 }
+    get:
+      tags: [Varer]
+      summary: Slå et varenummer op i varekataloget (FR-011b)
+      description: Kræver butiksrolle. Bruges, når varenummeret skrives på kundesedlen, så navnet udfyldes automatisk.
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Varen og dens navn
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vare' }
+        '404': { $ref: '#/components/responses/IkkeFundet' }
+    patch:
+      tags: [Varer]
+      summary: Ret et forkert varenavn (FR-011b)
+      description: Kræver butiksrolle. Alle butikker må rette. Rettelsen gælder alle steder, varenummeret bruges, og det gemmes, hvem der rettede.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [varenavn]
+              properties:
+                varenavn: { type: string, minLength: 1, maxLength: 150 }
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Navnet er rettet
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Vare' }
+        '400': { $ref: '#/components/responses/Valideringsfejl' }
+        '404': { $ref: '#/components/responses/IkkeFundet' }
+
   /noegletal:
     get:
       tags: [Nøgletal]
@@ -401,14 +449,14 @@ components:
 
     LoginRequest:
       type: object
-      required: [rolle, navn, password]
+      required: [rolle, password]
       properties:
         rolle:
           type: string
           description: butik.kode (KBH, LY, HILL, RO, VE, AAL, AAR) eller LEDELSE
           example: RO
-        navn: { type: string, minLength: 1, maxLength: 50 }
-        password: { type: string, minLength: 1, description: Tjekkes og gemmes ikke (simulation) }
+        navn: { type: string, maxLength: 50, description: Bruges ikke længere (login sker som butik) }
+        password: { type: string, minLength: 1, description: "Butikkens eller ledelsens adgangskode. Tjekkes mod en hash i .env og gemmes ikke." }
 
     Session:
       type: object
@@ -426,6 +474,17 @@ components:
         id: { type: integer }
         kode: { type: string, example: RO }
         navn: { type: string, example: Roskilde }
+
+    Vare:
+      type: object
+      description: Varekatalog (FR-011b). Ét varenummer har ét varenavn. Kategorien hører ikke til varenummeret.
+      required: [varenummer, varenavn, oprettetAf, rettetAf, rettet]
+      properties:
+        varenummer: { type: string, example: '1041' }
+        varenavn: { type: string, example: Pegasus 41 }
+        oprettetAf: { $ref: '#/components/schemas/ValgfriButik' }
+        rettetAf: { $ref: '#/components/schemas/ValgfriButik' }
+        rettet: { type: string, format: date-time, nullable: true }
 
     ValgfriButik:
       type: object
@@ -451,12 +510,16 @@ components:
       description: Kategori-afhængige regler valideres i business-laget (US3, FR-008 til FR-010c)
       properties:
         kategori: { $ref: '#/components/schemas/Kategori' }
-        varenummer: { type: string, minLength: 1, maxLength: 50 }
-        varenavn: { type: string, minLength: 1, maxLength: 150 }
+        varenummer: { type: string, minLength: 1, maxLength: 50, description: Kun tal }
+        varenavn:
+          type: string
+          minLength: 1
+          maxLength: 150
+          description: Er varenummeret brugt før, gælder det gemte navn fra varekataloget (FR-011b)
         antal: { type: integer, minimum: 1, default: 1 }
         bemaerkning: { type: string, maxLength: 500 }
         stoerrelse: { type: string, description: 'Løbetøj: XS-XL. Løbesko: "US 4"-"US 15" i halve numre' }
-        koen: { type: string, enum: [herre, dame, unisex] }
+        koen: { type: string, enum: [herre, dame, unisex, junior] }
         farve: { type: string, maxLength: 50 }
         note: { type: string, maxLength: 255, description: Kun tilbehør }
 
@@ -464,9 +527,9 @@ components:
       type: object
       required: [initialer, kundeNavn, kundeTelefon, varelinjer]
       properties:
-        initialer: { type: string, minLength: 1, maxLength: 10 }
-        kundeNavn: { type: string, minLength: 1, maxLength: 100 }
-        kundeTelefon: { type: string, pattern: '^(\+45)?\d{8}$' }
+        initialer: { type: string, minLength: 1, maxLength: 10, description: Kun bogstaver (gemmes med store bogstaver) }
+        kundeNavn: { type: string, minLength: 1, maxLength: 100, description: Må ikke indeholde tal }
+        kundeTelefon: { type: string, pattern: '^(\d{8}|\+\d{8,15})$', description: 8 cifre (dansk) eller + og landekode }
         varelinjer:
           type: array
           minItems: 1
@@ -577,7 +640,8 @@ components:
           items: { $ref: '#/components/schemas/ButikAntal' }
         mestEfterspurgte:
           type: array
-          maxItems: 10
+          maxItems: 5
+          description: Top 5 pr. varenummer og kategori. Varenavnet kommer fra varekataloget (FR-011b), så det er ens overalt.
           items:
             type: object
             properties:

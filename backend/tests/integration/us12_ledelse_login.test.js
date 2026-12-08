@@ -8,19 +8,25 @@ beforeAll(() => testDb.nulstil());
 afterAll(() => testDb.luk());
 
 describe('US12: Log på som ledelse', () => {
-  test('accept 1: lederen logger på med sit navn og har adgang til nøgletallene', async () => {
+  test('accept 1: ledelsen logger på med ledelsens adgangskode og har adgang til nøgletallene', async () => {
     const agent = request.agent(lavApp());
-    const login = await agent.post('/api/auth/login').send({ rolle: 'LEDELSE', navn: 'Lise Leder', password: 'x' });
+    const login = await agent.post('/api/auth/login').send({ rolle: 'LEDELSE', password: 'test' });
     expect(login.status).toBe(200);
-    expect(login.body).toEqual({ rolle: 'ledelse', navn: 'Lise Leder', butik: null });
+    expect(login.body).toEqual({ rolle: 'ledelse', navn: 'Ledelse', butik: null });
 
-    expect((await agent.get('/api/auth/mig')).body.navn).toBe('Lise Leder');
+    expect((await agent.get('/api/auth/mig')).body.navn).toBe('Ledelse');
     expect((await agent.get('/api/noegletal')).status).toBe(200);
   });
 
+  test('ledelsen med forkert adgangskode afvises med 401 og ser ingen nøgletal', async () => {
+    const agent = request.agent(lavApp());
+    const login = await agent.post('/api/auth/login').send({ rolle: 'LEDELSE', password: 'forkert' });
+    expect(login.status).toBe(401);
+    expect((await agent.get('/api/noegletal')).status).toBe(401);
+  });
+
   test.each([
-    ['navn', { rolle: 'LEDELSE', navn: '', password: 'x' }],
-    ['password', { rolle: 'LEDELSE', navn: 'Lise', password: '' }],
+    ['password', { rolle: 'LEDELSE', password: '' }],
   ])('accept 2: login afvises, når %s er tomt', async (felt, krop) => {
     const svar = await request(lavApp()).post('/api/auth/login').send(krop);
     expect(svar.status).toBe(400);

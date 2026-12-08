@@ -1,14 +1,14 @@
 // PRÆSENTATIONSLAG: ledelsens nøgletal
 // T092 (US12) adgang og log ud · T098 (US13) nøgletal og periode · T101 (US14) valg af butik
 import { api, ApiFejl } from './api.js';
+import { soejlediagram, cirkeldiagram, lodretSoejlediagram } from './grafer.js';
 
-const STATUS_TEKST = {
-  aaben: 'Åben',
-  afventer_modtagelse: 'Afventer modtagelse',
-  modtaget: 'Modtaget',
-  ikke_tilgaengelig: 'Ikke tilgængelig',
-  udloebet: 'Udløbet',
-};
+// Cirkeldiagrammet viser kun de afsluttede forløb. Farverne er tjekket for farveblindhed.
+const AFSLUTTET = [
+  { status: 'modtaget', tekst: 'Modtaget', farve: '#b61a1e' },
+  { status: 'udloebet', tekst: 'Udløbet', farve: '#8a847c' },
+  { status: 'ikke_tilgaengelig', tekst: 'Ikke tilgængelig', farve: '#111111' },
+];
 const KATEGORI_TEKST = { loebesko: 'Løbesko', loebetoej: 'Løbetøj', tilbehoer: 'Tilbehør' };
 
 const form = document.getElementById('filterForm');
@@ -55,6 +55,30 @@ function vis(n) {
   document.getElementById('antalForsendelser').textContent = tal(n.antalForsendelser);
   document.getElementById('gnsTid').textContent = formaterTid(n.gnsTimerTilJa);
 
+  // Andel af varerne, som en anden butik sagde ja til (på vej eller modtaget)
+  const iAlt = Object.values(n.statusFordeling).reduce((a, b) => a + b, 0);
+  const fundet = (n.statusFordeling.afventer_modtagelse || 0) + (n.statusFordeling.modtaget || 0);
+  document.getElementById('andelFundet').textContent = iAlt ? `${Math.round((fundet / iAlt) * 100)} %` : '–';
+
+  // Grafer (samme tal som tabellerne under dem)
+  const valgt = (r) => Boolean(n.butik && r.butik.id === n.butik.id);
+  soejlediagram(document.getElementById('grafSender'),
+    n.senderMest.map((r) => ({ etiket: r.butik.navn, vaerdi: r.antal, fremhaev: valgt(r) })),
+    { enhed: 'sendte varer' });
+  soejlediagram(document.getElementById('grafModtager'),
+    n.modtagerMest.map((r) => ({ etiket: r.butik.navn, vaerdi: r.antal, fremhaev: valgt(r) })),
+    { enhed: 'modtagne varer' });
+  cirkeldiagram(document.getElementById('grafStatus'),
+    AFSLUTTET.map((a) => ({ etiket: a.tekst, vaerdi: n.statusFordeling[a.status] || 0, farve: a.farve })),
+    { enhed: 'varer', tomTekst: 'Ingen afsluttede forløb i perioden.' });
+  lodretSoejlediagram(document.getElementById('grafEfterspurgte'),
+    n.mestEfterspurgte.map((v) => ({
+      etiket: v.varenavn,
+      undertekst: `Varenr. ${v.varenummer}\n${KATEGORI_TEKST[v.kategori]}`,
+      vaerdi: v.antal,
+    })),
+    { enhed: 'ønsker', tomTekst: 'Ingen varer i perioden.' });
+
   // "Sender mest" og "modtager mest" viser altid alle 7 butikker. Den valgte butik fremhæves.
   for (const [id, liste] of [['senderMest', n.senderMest], ['modtagerMest', n.modtagerMest]]) {
     document.getElementById(id).replaceChildren(
@@ -63,18 +87,13 @@ function vis(n) {
   }
 
   document.getElementById('statusFordeling').replaceChildren(
-    ...Object.entries(STATUS_TEKST).map(([status, tekst]) => {
-      const maerke = document.createElement('span');
-      maerke.className = `status status-${status}`;
-      maerke.textContent = tekst;
-      return raekke([maerke, tal(n.statusFordeling[status] || 0)]);
-    })
+    ...AFSLUTTET.map(({ status, tekst }) => raekke([tekst, tal(n.statusFordeling[status] || 0)]))
   );
 
   document.getElementById('mestEfterspurgte').replaceChildren(
     ...(n.mestEfterspurgte.length
       ? n.mestEfterspurgte.map((v, i) =>
-          raekke([i + 1, v.varenummer || '–', v.varenavn, KATEGORI_TEKST[v.kategori], tal(v.antal)]))
+          raekke([i + 1, v.varenavn, v.varenummer || '–', KATEGORI_TEKST[v.kategori], tal(v.antal)]))
       : [tomRaekke(5, 'Ingen varer i perioden.')])
   );
 }

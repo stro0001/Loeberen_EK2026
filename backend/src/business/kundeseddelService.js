@@ -3,6 +3,7 @@ const { medTransaktion } = require('../persistence/db');
 const butikRepository = require('../persistence/butikRepository');
 const kundeseddelRepository = require('../persistence/kundeseddelRepository');
 const varelinjeRepository = require('../persistence/varelinjeRepository');
+const vareRepository = require('../persistence/vareRepository');
 const svarRepository = require('../persistence/svarRepository');
 const notifikationRepository = require('../persistence/notifikationRepository');
 const smsBeskedRepository = require('../persistence/smsBeskedRepository');
@@ -36,6 +37,10 @@ async function opret(bruger, data, nu) {
     });
 
     for (const varelinje of kundeseddel.varelinjer) {
+      // Varekataloget (FR-011b): et kendt varenummer beholder sit gemte navn, et nyt huskes
+      varelinje.varenavn = await vareRepository.sikr(conn, {
+        varenummer: varelinje.varenummer, varenavn: varelinje.varenavn, butikId: oprettendeButikId, tid: nu,
+      });
       await varelinjeRepository.opret(conn, { ...varelinje, kundeseddelId }); // status = 'aaben' (standard)
     }
 

@@ -8,58 +8,35 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/styles.css">
-  <!-- PRÆSENTATIONSLAG: simuleret login (T038, US1, US12, FR-001) -->
+  <!-- PRÆSENTATIONSLAG: simuleret login (T038, US1, US12, FR-001). Forsiden er kun login:
+       et svagt butiksbillede i baggrunden og en hvid boks. Der logges ind som butik (eller ledelse), ikke som person. -->
 </head>
-<body>
-  <div class="login-side">
-    <section class="login-hero">
-      <div class="logo">
-        <span class="logo__maerke" aria-hidden="true">L</span>
-        <span class="logo__navn">LØBEREN</span>
+<body class="login-krop">
+  <main class="login-boks">
+    <img class="login-logo" src="img/logo.png" alt="Løberen">
+    <h1 class="display">Log ind</h1>
+
+    <div class="segment" role="tablist" aria-label="Log ind som">
+      <button type="button" class="aktiv" data-rolle="butik" role="tab" aria-selected="true">Butik</button>
+      <button type="button" data-rolle="ledelse" role="tab" aria-selected="false">Ledelse</button>
+    </div>
+
+    <div id="fejlboks" class="fejlboks" role="alert" hidden></div>
+
+    <form id="loginForm" novalidate>
+      <div class="felt" data-felt="rolle" id="butikFelt">
+        <label for="rolle">Butik</label>
+        <select id="rolle" name="rolle">
+          <option value="">Vælg butik …</option>
+        </select>
       </div>
-      <div class="login-hero__tekst">
-        <div class="login-hero__streg"></div>
-        <h2 class="display">Varer mellem butikker – <em>hurtigt</em> og overskueligt</h2>
-        <p>Opret en kundeseddel, find varen i en af de andre 6 butikker, og følg den hele vejen til kunden har fået en SMS.</p>
-        <div class="login-hero__trin" aria-hidden="true">
-          <span>Kundeseddel</span><span>Svar</span><span>På vej</span><span>Modtaget</span><span>SMS</span>
-        </div>
+      <div class="felt" data-felt="password">
+        <label for="password">Adgangskode</label>
+        <input id="password" name="password" type="password" autocomplete="current-password">
       </div>
-    </section>
-
-    <section class="login-form-omraade">
-      <div class="login-form">
-        <h1 class="display">Log ind</h1>
-        <p>Vælg om du er butik eller ledelse.</p>
-
-        <div class="segment" role="tablist" aria-label="Rolle">
-          <button type="button" class="aktiv" data-rolle="butik" role="tab" aria-selected="true">Butik</button>
-          <button type="button" data-rolle="ledelse" role="tab" aria-selected="false">Ledelse</button>
-        </div>
-
-        <div id="fejlboks" class="fejlboks" role="alert" hidden></div>
-
-        <form id="loginForm" novalidate>
-          <div class="felt" data-felt="rolle" id="butikFelt">
-            <label for="rolle">Butik</label>
-            <select id="rolle" name="rolle">
-              <option value="">Vælg butik …</option>
-            </select>
-          </div>
-          <div class="felt" data-felt="navn">
-            <label for="navn">Navn</label>
-            <input id="navn" name="navn" autocomplete="name" maxlength="50" placeholder="Dit navn">
-          </div>
-          <div class="felt" data-felt="password">
-            <label for="password">Adgangskode</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••">
-          </div>
-          <button type="submit" class="knap knap--roed knap--bred" style="margin-top:8px">Log ind</button>
-          <p class="diskret" style="text-align:center;margin-top:16px">Glemt adgangskode? Kontakt din butikschef.</p>
-        </form>
-      </div>
-    </section>
-  </div>
+      <button type="submit" class="knap knap--roed knap--bred">Log ind</button>
+    </form>
+  </main>
   <script type="module" src="js/login.js"></script>
 </body>
 </html>

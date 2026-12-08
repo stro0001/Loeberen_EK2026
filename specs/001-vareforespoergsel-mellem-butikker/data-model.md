@@ -10,7 +10,8 @@ Datalaget er MySQL 8 (source of truth, constitution 3.2). Tabel- og kolonnenavne
 ```text
 butik 1───* kundeseddel 1───* varelinje 1───* svar *───1 butik
   │               │                │
-  │               │                └── afsender_butik_id ──► butik
+  │               │                ├── afsender_butik_id ──► butik
+  │               │                └── varenummer *───1 vare (ét navn pr. varenummer)
   │               └───* sms_besked
   └───* notifikation ──► kundeseddel / varelinje
 
@@ -40,13 +41,32 @@ Seedes ved første opstart (7 rækker, FR-001). Kan ikke oprettes via systemet.
 |---|---|---|
 | id | INT PK | |
 | oprettende_butik_id | INT FK → butik NOT NULL | Fra sessionen, ikke fra request-body (FR-029) |
-| initialer | VARCHAR(10) NOT NULL | Påkrævet (FR-005) |
-| kunde_navn | VARCHAR(100) NULL | Påkrævet ved oprettelse. Sættes til `NULL` ved anonymisering |
-| kunde_telefon | VARCHAR(20) NULL | Påkrævet ved oprettelse, dansk nummer (8 cifre, evt. `+45`). `NULL` ved anonymisering |
+| initialer | VARCHAR(10) NOT NULL | Påkrævet (FR-005). Kun bogstaver, gemmes med store bogstaver (FR-011a) |
+| kunde_navn | VARCHAR(100) NULL | Påkrævet ved oprettelse. Må ikke indeholde tal (FR-011a). Sættes til `NULL` ved anonymisering |
+| kunde_telefon | VARCHAR(20) NULL | Påkrævet ved oprettelse, 8 cifre (dansk) eller + og landekode, i alt 8–15 cifre (FR-011a). `NULL` ved anonymisering |
 | oprettet | DATETIME NOT NULL | Serverens tid |
 | frist | DATETIME NOT NULL | `oprettet + 5 døgn` (FR-025) |
 | afsluttet | DATETIME NULL | Sættes, når alle varer er afgjort **og** de nødvendige SMS'er er sendt (FR-032) |
 | anonymiseret | DATETIME NULL | Sættes af anonymiseringsjobbet |
+
+### vare
+Varekatalog (FR-011b): ét varenummer har ét varenavn. Navnet huskes første gang nummeret bruges,
+når kundesedlen sendes, og kan rettes af alle butikker. Rettelsen slår igennem alle steder, fordi
+varelinjen kun gemmer varenummeret. Kategorien hører ikke til varenummeret og ligger på varelinjen.
+
+| Kolonne | Type | Regler |
+|---|---|---|
+| varenummer | VARCHAR(50) PK | Kun tal (FR-011a) |
+| varenavn | VARCHAR(150) NOT NULL | Mellemrum før/efter og dobbelte mellemrum fjernes |
+| oprettet_af_butik_id | INT FK → butik NULL | Butikken, der brugte nummeret første gang |
+| oprettet | DATETIME NOT NULL | |
+| rettet_af_butik_id | INT FK → butik NULL | Butikken, der senest rettede navnet |
+| rettet | DATETIME NULL | Tidspunkt for seneste rettelse |
+
+- Findes varenummeret, når en kundeseddel oprettes, beholdes det gemte navn (`INSERT ... ON DUPLICATE KEY`).
+  Skriver to butikker samme nye nummer samtidig, vinder den første.
+- Databaser oprettet før 2026-12-08 migreres med `db/migrations/2026-12-08_varekatalog.sql`. Hvert
+  varenummer får det navn, der oftest er skrevet.
 
 ### varelinje
 | Kolonne | Type | Regler |
@@ -54,12 +74,11 @@ Seedes ved første opstart (7 rækker, FR-001). Kan ikke oprettes via systemet.
 | id | INT PK | |
 | kundeseddel_id | INT FK → kundeseddel NOT NULL | |
 | kategori | ENUM('loebesko','loebetoej','tilbehoer') NOT NULL | Vælges først (FR-006) |
-| varenummer | VARCHAR(50) NOT NULL | Påkrævet (FR-007). Frit indtastet, intet katalog |
-| varenavn | VARCHAR(150) NOT NULL | Påkrævet (FR-010a) |
+| varenummer | VARCHAR(50) FK → vare NOT NULL | Påkrævet (FR-007). Kun tal (FR-011a). Varenavnet hentes fra `vare` (FR-010a, FR-011b) |
 | antal | SMALLINT NOT NULL DEFAULT 1 | ≥ 1 |
 | bemaerkning | VARCHAR(500) NULL | Valgfri (fx link til loeberen.dk) |
 | stoerrelse | VARCHAR(10) NULL | Løbetøj: `XS,S,M,L,XL` (FR-008). Løbesko: `US 4`–`US 15` i halve numre (FR-009). Tilbehør: NULL |
-| koen | ENUM('herre','dame','unisex') NULL | Påkrævet for løbesko/løbetøj, NULL for tilbehør (FR-010b) |
+| koen | ENUM('herre','dame','unisex','junior') NULL | Påkrævet for løbesko/løbetøj, NULL for tilbehør (FR-010b) |
 | farve | VARCHAR(50) NULL | Valgfri for løbesko/løbetøj, NULL for tilbehør |
 | note | VARCHAR(255) NULL | Kun tilbehør (FR-010) |
 | status | ENUM('aaben','afventer_modtagelse','modtaget','ikke_tilgaengelig','udloebet') NOT NULL DEFAULT 'aaben' | Se tilstandsdiagram |
@@ -67,7 +86,7 @@ Seedes ved første opstart (7 rækker, FR-001). Kan ikke oprettes via systemet.
 | status_aendret | DATETIME NULL | Tidspunkt for seneste statusskift (bruges i nøgletal) |
 
 **Valideringsregler for nye varelinjer** (i `business/varelinjeValidering.js`, FR-011):
-- `kategori`, `varenummer` og `varenavn` er påkrævet. `antal` er som standard 1 og skal være ≥ 1.
+- `kategori`, `varenummer` og `varenavn` er påkrævet (navnet gemmes i `vare`, ikke på varelinjen). `antal` er som standard 1 og skal være ≥ 1.
 - Løbesko/løbetøj: `stoerrelse` (fra den rigtige liste) og `koen` er påkrævet. `note` skal være tom.
 - Tilbehør: `stoerrelse`, `koen` og `farve` skal være tomme.
 - En kundeseddel skal have mindst én varelinje.

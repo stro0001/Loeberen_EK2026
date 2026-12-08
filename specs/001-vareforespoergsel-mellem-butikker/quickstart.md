@@ -13,6 +13,9 @@ og datamodellen i [data-model.md](./data-model.md).
 
 ```bash
 cp .env.example .env        # udfyld passwords, SESSION_SECRET og SMS_API_KEY
+# Lav adgangskoder til de 7 butikker og ledelsen. Klarteksten vises kun her: gem den.
+# Indsæt ADGANGSKODE_-linjerne i .env (kun hashes). Uden dem kan ingen logge ind.
+docker compose run --rm --no-deps backend node scripts/lavAdgangskoder.js
 docker compose up --build
 ```
 
@@ -22,16 +25,24 @@ docker compose up --build
 | http://localhost:3000/api/docs | Swagger UI |
 | http://localhost:4000 | sms-simulatorens telefon-indbakke |
 
+Er jeres database oprettet før 2026-12-08, skal varekataloget migreres én gang (FR-011b):
+
+```bash
+docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < db/migrations/2026-12-08_varekatalog.sql
+```
+
 **Forventet**: Alle 4 containere kører. Databasen indeholder kun de 7 butikker (ingen import, research R8).
 
 ## Afprøvning (følger prioriteterne)
 
 ### P1: Mindste brugbare løsning (US1, US2, US3, US5)
-1. Log på som **Roskilde** med et vilkårligt navn og password. Prøv også med tomt password:
-   login skal afvises.
+1. Log på som **Roskilde** med Roskildes adgangskode. Prøv også med tom adgangskode og med en
+   anden butiks adgangskode: login skal afvises.
 2. Opret en kundeseddel med en løbesko (kategori først, så størrelse fra US-listen og køn).
    Skift kategori til tilbehør, og tjek at størrelse, køn og farve forsvinder og nulstilles.
 3. Gem uden varenummer: kundesedlen skal afvises med en besked om, hvad der mangler.
+3a. Opret endnu en kundeseddel med samme varenummer: varenavnet udfyldes og låses automatisk.
+    Tryk **Ret navn**, ret det, og gem. Den første kundeseddel viser nu også det rettede navn (FR-011b).
 4. Log på som **Aarhus** i et andet browservindue (eller privat vindue). Notifikationen skal vises
    inden for 1 minut. Svar **ja** med kommentaren "Sendes i morgen".
 5. Log på som **Vejle**: varen er forsvundet fra *Indgående forespørgsler*, fordi Aarhus allerede sender

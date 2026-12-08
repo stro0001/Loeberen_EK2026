@@ -31,10 +31,10 @@ describe('Fundament (M0)', () => {
     expect(svar.body.fejl).toBe('Du er ikke logget på');
   });
 
-  test('kontrakten afviser et login uden navn med danske feltfejl (400)', async () => {
-    const svar = await request(app).post('/api/auth/login').send({ rolle: 'RO', password: 'x' });
+  test('kontrakten afviser et login uden password med danske feltfejl (400)', async () => {
+    const svar = await request(app).post('/api/auth/login').send({ rolle: 'RO' });
     expect(svar.status).toBe(400);
-    expect(svar.body.felter.map((f) => f.felt)).toContain('navn');
+    expect(svar.body.felter.map((f) => f.felt)).toContain('password');
   });
 
   test('mapning giver camelCase og ISO-datoer', () => {

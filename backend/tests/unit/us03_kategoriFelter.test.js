@@ -47,7 +47,7 @@ describe('US3: Felter der passer til varens kategori', () => {
   test('accept 3: løbesko og løbetøj kræver køn, farve er valgfri', () => {
     expect(fejlFelter({ kategori: 'loebesko', stoerrelse: 'US 9' })).toEqual(['koen']);
     expect(fejlFelter({ kategori: 'loebesko', stoerrelse: 'US 9', koen: 'boern' })).toEqual(['koen']);
-    for (const koen of ['herre', 'dame', 'unisex']) {
+    for (const koen of ['herre', 'dame', 'unisex', 'junior']) {
       expect(fejlFelter({ kategori: 'loebetoej', stoerrelse: 'M', koen })).toEqual([]);
     }
     expect(fejlFelter({ kategori: 'loebetoej', stoerrelse: 'M', koen: 'dame', farve: 'Blå' })).toEqual([]);
@@ -71,7 +71,43 @@ describe('US3: Felter der passer til varens kategori', () => {
     try {
       validerKundeseddel(kundeseddel({ kategori: 'loebesko' }));
     } catch (fejl) {
-      expect(fejl.felter.map((f) => f.besked)).toEqual(['Vælg en størrelse', 'Vælg køn (Herre, Dame eller Unisex)']);
+      expect(fejl.felter.map((f) => f.besked)).toEqual(['Vælg en størrelse', 'Vælg køn (Herre, Dame, Unisex eller Junior)']);
     }
+  });
+
+  // Inputregler fra frontend-redesignet: de gælder også, hvis nogen kalder API'et direkte
+  test('varenummer må kun indeholde tal', () => {
+    expect(fejlFelter({ kategori: 'tilbehoer', varenummer: '1WE1024' })).toEqual(['varenummer']);
+    expect(fejlFelter({ kategori: 'tilbehoer', varenummer: '4471023' })).toEqual([]);
+  });
+});
+
+describe('Kunde, telefon og initialer', () => {
+  const felterFor = (aendring) => {
+    try {
+      validerKundeseddel({ ...kundeseddel({ kategori: 'tilbehoer' }), ...aendring });
+      return [];
+    } catch (fejl) {
+      return fejl.felter.map((f) => f.felt);
+    }
+  };
+
+  test('kundens navn må ikke indeholde tal', () => {
+    expect(felterFor({ kundeNavn: 'Mette 2' })).toEqual(['kundeNavn']);
+    expect(felterFor({ kundeNavn: 'Mette Ærø-Ågård' })).toEqual([]);
+  });
+
+  test('telefon: dansk 8 cifre er standard, + og landekode er tilladt, bogstaver er ikke', () => {
+    expect(felterFor({ kundeTelefon: '12345678' })).toEqual([]);
+    expect(felterFor({ kundeTelefon: '+4512345678' })).toEqual([]);
+    expect(felterFor({ kundeTelefon: '+46701234567' })).toEqual([]);
+    expect(felterFor({ kundeTelefon: '1234567' })).toEqual(['kundeTelefon']);
+    expect(felterFor({ kundeTelefon: '1234567a' })).toEqual(['kundeTelefon']);
+    expect(felterFor({ kundeTelefon: '46701234567' })).toEqual(['kundeTelefon']);
+  });
+
+  test('initialer må kun være bogstaver og gemmes med store bogstaver', () => {
+    expect(felterFor({ initialer: 'NL2' })).toEqual(['initialer']);
+    expect(validerKundeseddel({ ...kundeseddel({ kategori: 'tilbehoer' }), initialer: 'nlø' }).initialer).toBe('NLØ');
   });
 });

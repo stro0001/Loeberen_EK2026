@@ -15,8 +15,7 @@
   <header class="top">
     <div class="top__inner">
       <a class="logo" href="#oversigt" aria-label="Løberen – til oversigten">
-        <span class="logo__maerke" aria-hidden="true">L</span>
-        <span class="logo__navn">LØBEREN</span>
+        <img src="img/logo.png" alt="Løberen">
       </a>
       <span class="butik-chip" id="butikNavn"></span>
 
@@ -36,7 +35,6 @@
           </button>
           <div id="notifikationListe" class="notifikationliste" hidden></div>
         </div>
-        <span class="avatar" id="brugerInitialer" title=""></span>
         <button type="button" class="knap knap--lys-kant" id="logUd">Log ud</button>
       </div>
     </div>
@@ -45,11 +43,6 @@
   <main>
     <!-- ============ OVERSIGT ============ -->
     <section class="side" data-visning="oversigt" hidden>
-      <div class="side-hoved">
-        <p class="eyebrow" id="hilsen">Hej</p>
-        <h1 class="display side-titel">Hvad skal du i dag?</h1>
-      </div>
-
       <div class="handlingskort">
         <a class="hkort hkort--roed" href="#ny">
           <span class="hkort__ikon" data-ikon="plus"></span>
@@ -101,15 +94,17 @@
               <div class="raekke">
                 <div class="felt" data-felt="kundeNavn">
                   <label for="kundeNavn">Navn <span class="krav">*</span></label>
-                  <input id="kundeNavn" name="kundeNavn" maxlength="100" autocomplete="off" placeholder="Fx Mette Hansen">
+                  <input id="kundeNavn" name="kundeNavn" maxlength="100" autocomplete="off" placeholder="Fx Mette Hansen"
+                    autocapitalize="words">
                 </div>
                 <div class="felt" data-felt="kundeTelefon">
                   <label for="kundeTelefon">Telefon <span class="krav">*</span></label>
-                  <input id="kundeTelefon" name="kundeTelefon" type="tel" inputmode="tel" placeholder="12 34 56 78"
-                    autocomplete="off">
+                  <input id="kundeTelefon" name="kundeTelefon" type="tel" inputmode="tel" maxlength="20"
+                    placeholder="12 34 56 78" autocomplete="off">
                 </div>
               </div>
-              <p class="hjaelp">Kunden får en SMS, når varerne er klar til afhentning. Navn og telefon vises aldrig for de andre butikker.</p>
+              <p class="hjaelp">Danske numre skrives uden landekode. Udenlandske numre skrives med + og landekode, fx +46 70 123 45 67.
+                Kunden får en SMS, når varerne er klar. Navn og telefon vises aldrig for de andre butikker.</p>
             </div>
 
             <!-- 2: Varerne (én eller flere) -->
@@ -128,7 +123,8 @@
               <div class="raekke">
                 <div class="felt" data-felt="initialer">
                   <label for="initialer">Dine initialer <span class="krav">*</span></label>
-                  <input id="initialer" name="initialer" maxlength="10" autocomplete="off" placeholder="Fx NLJ">
+                  <input id="initialer" name="initialer" maxlength="10" autocomplete="off" placeholder="Fx NLJ"
+                    autocapitalize="characters" style="text-transform:uppercase">
                 </div>
               </div>
             </div>
@@ -173,13 +169,21 @@
             </div>
           </div>
           <div class="raekke raekke--2-1">
-            <div class="felt" data-navn="varenavn">
-              <label>Varenavn <span class="krav">*</span></label>
-              <input data-noegle="varenavn" maxlength="150" autocomplete="off" placeholder="Fx Nike Pegasus 41">
-            </div>
+            <!-- Varenummer først: er nummeret brugt før, udfyldes navnet fra varekataloget (FR-011b) -->
             <div class="felt" data-navn="varenummer">
               <label>Varenummer <span class="krav">*</span></label>
-              <input data-noegle="varenummer" maxlength="50" autocomplete="off" placeholder="Fx 4471023">
+              <input data-noegle="varenummer" maxlength="50" autocomplete="off" placeholder="Fx 4471023"
+                inputmode="numeric" pattern="[0-9]*">
+            </div>
+            <div class="felt" data-navn="varenavn">
+              <label>Varenavn <span class="krav">*</span></label>
+              <div class="varenavn-felt">
+                <input data-noegle="varenavn" maxlength="150" autocomplete="off" placeholder="Fx Nike Pegasus 41">
+                <button type="button" class="knap knap--kant knap--lille" data-ret-navn hidden>Ret navn</button>
+                <button type="button" class="knap knap--roed knap--lille" data-gem-navn hidden>Gem</button>
+                <button type="button" class="knap knap--kant knap--lille" data-fortryd-navn hidden>Fortryd</button>
+              </div>
+              <div class="hjaelp" data-varestatus aria-live="polite"></div>
             </div>
             <div class="felt" data-navn="antal">
               <label>Antal</label>
@@ -198,9 +202,7 @@
     <!-- ============ UDGÅENDE ============ -->
     <section class="side" data-visning="udgaaende" hidden>
       <div class="side-hoved">
-        <p class="eyebrow">Udgående · jeres forespørgsler</p>
-        <h1 class="display side-titel">Det leder I efter</h1>
-        <p class="side-intro">Varer, jeres kunder mangler, sendt til de andre butikker. Klik på en vare for at følge den fra start til slut.</p>
+        <h1 class="display side-titel">Jeres forespørgsler</h1>
       </div>
       <div id="udgaaendeFejl" class="fejlboks" role="alert" hidden></div>
       <div class="vaerktoejer">
@@ -214,9 +216,7 @@
     <!-- ============ INDGÅENDE ============ -->
     <section class="side" data-visning="indgaaende" hidden>
       <div class="side-hoved">
-        <p class="eyebrow">Indgående · fra de andre butikker</p>
-        <h1 class="display side-titel">Har I varen?</h1>
-        <p class="side-intro">Andre butikker leder efter disse varer. Den første butik, der svarer ja, sender varen – så forsvinder den hos alle andre.</p>
+        <h1 class="display side-titel">Har vi varen?</h1>
       </div>
       <div id="indgaaendeFejl" class="fejlboks" role="alert" hidden></div>
       <div class="kortliste" id="indgaaendeListe"></div>

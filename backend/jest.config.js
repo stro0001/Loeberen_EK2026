@@ -7,13 +7,14 @@ module.exports = {
       displayName: 'unit',
       testEnvironment: 'node',
       testMatch: ['<rootDir>/tests/unit/**/*.test.js'],
+      setupFiles: ['<rootDir>/tests/hjaelpere/testAdgangskoder.js'],
     },
     {
       displayName: 'integration',
       testEnvironment: 'node',
       testMatch: ['<rootDir>/tests/integration/**/*.test.js'],
       // Peger DB_HOST på db-test, før persistence/db.js indlæses
-      setupFiles: ['<rootDir>/tests/hjaelpere/brugTestDb.js'],
+      setupFiles: ['<rootDir>/tests/hjaelpere/brugTestDb.js', '<rootDir>/tests/hjaelpere/testAdgangskoder.js'],
     },
   ],
 };
