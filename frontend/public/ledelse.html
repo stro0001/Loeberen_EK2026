@@ -13,13 +13,10 @@
 <body>
   <header class="top">
     <div class="top__inner">
-      <span class="logo">
-        <span class="logo__maerke" aria-hidden="true">L</span>
-        <span class="logo__navn">LØBEREN</span>
-      </span>
+      <span class="logo"><img src="img/logo.png" alt="Løberen"></span>
       <span class="butik-chip">Ledelse</span>
       <div class="top__hoejre">
-        <span class="butik-chip" id="lederNavn"></span>
+        <span class="butik-chip" id="lederNavn" hidden></span>
         <button type="button" class="knap knap--lys-kant" id="logUd">Log ud</button>
       </div>
     </div>
@@ -50,34 +47,49 @@
       <div id="noegletalFejl" class="fejlboks" role="alert" hidden style="margin-top:16px"></div>
     </section>
 
+    <!-- Nøgletal som tal: enkeltværdier læses bedst som tal, ikke som grafer -->
     <div class="noegletal-kort">
       <div class="kort"><div class="diskret">Forespørgsler</div><div class="tal" id="antalForespoergsler">–</div></div>
       <div class="kort"><div class="diskret">Forsendelser</div><div class="tal" id="antalForsendelser">–</div></div>
+      <div class="kort"><div class="diskret">Fundet i anden butik</div><div class="tal" id="andelFundet">–</div></div>
       <div class="kort"><div class="diskret">Gns. tid til ja</div><div class="tal" id="gnsTid">–</div></div>
     </div>
 
-    <div class="noegletal-tabeller">
+    <!-- Grafer. Under hver graf ligger de samme tal som tabel (tilgængelighed og præcise tal) -->
+    <div class="graf-gitter">
       <section class="kort">
-        <h2 class="kort__titel">Sender mest</h2>
-        <table><thead><tr><th>Butik</th><th>Sendte varer</th></tr></thead><tbody id="senderMest"></tbody></table>
+        <h2 class="kort__titel">Sendt pr. butik <span class="hoejre">varer sendt til andre butikker</span></h2>
+        <div class="graf" id="grafSender"></div>
+        <details class="tabelvisning"><summary>Vis som tabel</summary>
+          <table><thead><tr><th>Butik</th><th>Sendte varer</th></tr></thead><tbody id="senderMest"></tbody></table>
+        </details>
       </section>
       <section class="kort">
-        <h2 class="kort__titel">Modtager mest</h2>
-        <table><thead><tr><th>Butik</th><th>Modtagne varer</th></tr></thead><tbody id="modtagerMest"></tbody></table>
+        <h2 class="kort__titel">Modtaget pr. butik <span class="hoejre">varer modtaget fra andre butikker</span></h2>
+        <div class="graf" id="grafModtager"></div>
+        <details class="tabelvisning"><summary>Vis som tabel</summary>
+          <table><thead><tr><th>Butik</th><th>Modtagne varer</th></tr></thead><tbody id="modtagerMest"></tbody></table>
+        </details>
       </section>
       <section class="kort">
-        <h2 class="kort__titel">Status på varer</h2>
-        <table><thead><tr><th>Status</th><th>Antal</th></tr></thead><tbody id="statusFordeling"></tbody></table>
+        <h2 class="kort__titel">Afsluttede forløb <span class="hoejre">modtaget, udløbet eller ikke tilgængelig</span></h2>
+        <div class="graf" id="grafStatus"></div>
+        <details class="tabelvisning"><summary>Vis som tabel</summary>
+          <table><thead><tr><th>Status</th><th>Antal</th></tr></thead><tbody id="statusFordeling"></tbody></table>
+        </details>
+      </section>
+      <section class="kort">
+        <h2 class="kort__titel">Top 5 mest efterspurgte varer <span class="hoejre">pr. varenummer og kategori</span></h2>
+        <div class="graf" id="grafEfterspurgte"></div>
+        <details class="tabelvisning"><summary>Vis som tabel</summary>
+          <table>
+            <thead><tr><th>#</th><th>Varenavn</th><th>Varenummer</th><th>Kategori</th><th>Antal</th></tr></thead>
+            <tbody id="mestEfterspurgte"></tbody>
+          </table>
+        </details>
       </section>
     </div>
-
-    <section class="kort">
-      <h2 class="kort__titel">Top 10 mest efterspurgte varer</h2>
-      <table>
-        <thead><tr><th>#</th><th>Varenummer</th><th>Varenavn</th><th>Kategori</th><th>Antal</th></tr></thead>
-        <tbody id="mestEfterspurgte"></tbody>
-      </table>
-    </section>
+    <div class="graf-tip" id="grafTip" role="tooltip" hidden></div>
   </main>
 
   <script type="module" src="js/ledelse.js"></script>

@@ -72,12 +72,15 @@ async function mestEfterspurgte(filter) {
   const p = periode(filter);
   const b = oprettetAf(filter);
   const raekker = await query(
-    `SELECT v.varenummer, MAX(v.varenavn) AS varenavn, v.kategori, COUNT(*) AS antal
-     FROM varelinje v JOIN kundeseddel k ON k.id = v.kundeseddel_id
+    // Pr. varenummer og kategori. Navnet hentes fra varekataloget, så det er ens overalt (FR-011b)
+    `SELECT va.varenummer, va.varenavn, v.kategori, COUNT(*) AS antal
+     FROM varelinje v
+     JOIN vare va ON va.varenummer = v.varenummer
+     JOIN kundeseddel k ON k.id = v.kundeseddel_id
      WHERE 1 = 1${p.sql}${b.sql}
-     GROUP BY v.varenummer, v.kategori
-     ORDER BY antal DESC, v.varenummer
-     LIMIT 10`,
+     GROUP BY va.varenummer, va.varenavn, v.kategori
+     ORDER BY antal DESC, va.varenummer
+     LIMIT 5`,
     [...p.params, ...b.params]
   );
   return raekker.map((r) => ({ ...r, antal: Number(r.antal) }));

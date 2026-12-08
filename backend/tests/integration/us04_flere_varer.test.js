@@ -17,9 +17,9 @@ describe('US4: Flere varer på samme kundeseddel', () => {
     const svar = await roskilde.post('/api/kundesedler').send({
       ...kunde,
       varelinjer: [
-        { kategori: 'loebesko', varenummer: 'P41', varenavn: 'Pegasus 41', stoerrelse: 'US 9', koen: 'herre' },
-        { kategori: 'loebetoej', varenummer: 'T1', varenavn: 'Løbetrøje', stoerrelse: 'M', koen: 'dame' },
-        { kategori: 'tilbehoer', varenummer: 'S1', varenavn: 'Sokker', note: 'one size' },
+        { kategori: 'loebesko', varenummer: '1041', varenavn: 'Pegasus 41', stoerrelse: 'US 9', koen: 'herre' },
+        { kategori: 'loebetoej', varenummer: '2001', varenavn: 'Løbetrøje', stoerrelse: 'M', koen: 'dame' },
+        { kategori: 'tilbehoer', varenummer: '3001', varenavn: 'Sokker', note: 'one size' },
       ],
     });
     expect(svar.status).toBe(201);
@@ -48,8 +48,8 @@ describe('US4: Flere varer på samme kundeseddel', () => {
     const svar = await roskilde.post('/api/kundesedler').send({
       ...kunde,
       varelinjer: [
-        { kategori: 'tilbehoer', varenummer: 'S1', varenavn: 'Sokker' },
-        { kategori: 'loebetoej', varenummer: 'T1', varenavn: 'Løbetrøje', koen: 'dame' },
+        { kategori: 'tilbehoer', varenummer: '3001', varenavn: 'Sokker' },
+        { kategori: 'loebetoej', varenummer: '2001', varenavn: 'Løbetrøje', koen: 'dame' },
       ],
     });
     expect(svar.status).toBe(400);

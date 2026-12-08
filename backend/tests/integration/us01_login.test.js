@@ -10,16 +10,14 @@ beforeAll(() => testDb.nulstil());
 afterAll(() => testDb.luk());
 
 describe('US1: Log på som butik', () => {
-  test('accept 1: login som Roskilde med vilkårligt navn og password', async () => {
+  test('accept 1: login som Roskilde med butik og butikkens adgangskode (intet navn)', async () => {
     const agent = request.agent(app);
-    const svar = await agent
-      .post('/api/auth/login')
-      .send({ rolle: 'RO', navn: 'Mette', password: 'hvad-som-helst' });
+    const svar = await agent.post('/api/auth/login').send({ rolle: 'RO', password: 'test' });
 
     expect(svar.status).toBe(200);
     expect(svar.body).toEqual({
       rolle: 'butik',
-      navn: 'Mette',
+      navn: 'Roskilde', // der logges ind som butik, så navnet er butikkens
       butik: { id: expect.any(Number), kode: 'RO', navn: 'Roskilde' },
     });
     expect(svar.headers['set-cookie'][0]).toMatch(/HttpOnly/i);
@@ -45,15 +43,43 @@ describe('US1: Log på som butik', () => {
   });
 
   test.each([
-    ['rolle', { rolle: '', navn: 'Mette', password: 'x' }],
-    ['navn', { rolle: 'RO', navn: '', password: 'x' }],
-    ['password', { rolle: 'RO', navn: 'Mette', password: '' }],
-    ['navn', { rolle: 'RO', navn: '   ', password: 'x' }],
+    ['rolle', { rolle: '', password: 'x' }],
+    ['password', { rolle: 'RO', password: '' }],
+    ['password', { rolle: 'RO', password: '   ' }],
   ])('accept 2: login afvises, når %s mangler', async (felt, krop) => {
     const svar = await request(app).post('/api/auth/login').send(krop);
     expect(svar.status).toBe(400);
     expect(svar.body.fejl).toBeDefined();
     expect(svar.body.felter.map((f) => f.felt)).toContain(felt);
+  });
+
+  test('forkert adgangskode afvises med 401, og der oprettes ingen session', async () => {
+    const agent = request.agent(app);
+    const svar = await agent.post('/api/auth/login').send({ rolle: 'RO', password: 'forkert' });
+    expect(svar.status).toBe(401);
+    expect(svar.body.fejl).toBe('Forkert adgangskode');
+    expect((await agent.get('/api/auth/mig')).status).toBe(401);
+  });
+
+  test('en butiks adgangskode virker ikke til en anden butik', async () => {
+    const gemt = process.env.ADGANGSKODE_KBH;
+    process.env.ADGANGSKODE_KBH = require('../../src/business/adgangskode').hashAdgangskode('kun-kbh');
+    try {
+      expect((await request(app).post('/api/auth/login').send({ rolle: 'KBH', password: 'kun-kbh' })).status).toBe(200);
+      expect((await request(app).post('/api/auth/login').send({ rolle: 'RO', password: 'kun-kbh' })).status).toBe(401);
+    } finally {
+      process.env.ADGANGSKODE_KBH = gemt;
+    }
+  });
+
+  test('en butik uden adgangskode i .env kan ikke logge ind (fail closed)', async () => {
+    const gemt = process.env.ADGANGSKODE_VE;
+    delete process.env.ADGANGSKODE_VE;
+    try {
+      expect((await request(app).post('/api/auth/login').send({ rolle: 'VE', password: 'test' })).status).toBe(401);
+    } finally {
+      process.env.ADGANGSKODE_VE = gemt;
+    }
   });
 
   test('login med ukendt butik afvises', async () => {

@@ -30,16 +30,29 @@ CREATE TABLE kundeseddel (
   KEY ix_kundeseddel_butik_oprettet (oprettende_butik_id, oprettet)
 );
 
+-- Varekatalog (FR-011b): ét varenummer har ét varenavn. Navnet huskes første gang, nummeret bruges,
+-- og alle butikker må rette det. Kategorien hører ikke til varenummeret og ligger på varelinjen.
+CREATE TABLE vare (
+  varenummer           VARCHAR(50)  NOT NULL,
+  varenavn             VARCHAR(150) NOT NULL,
+  oprettet_af_butik_id INT          NULL,
+  oprettet             DATETIME     NOT NULL,
+  rettet_af_butik_id   INT          NULL,
+  rettet               DATETIME     NULL,
+  PRIMARY KEY (varenummer),
+  CONSTRAINT fk_vare_oprettet_af FOREIGN KEY (oprettet_af_butik_id) REFERENCES butik (id),
+  CONSTRAINT fk_vare_rettet_af FOREIGN KEY (rettet_af_butik_id) REFERENCES butik (id)
+);
+
 CREATE TABLE varelinje (
   id                INT          NOT NULL AUTO_INCREMENT,
   kundeseddel_id    INT          NOT NULL,
   kategori          ENUM('loebesko','loebetoej','tilbehoer') NOT NULL,
-  varenummer        VARCHAR(50)  NOT NULL,
-  varenavn          VARCHAR(150) NOT NULL,
+  varenummer        VARCHAR(50)  NOT NULL,  -- varenavnet står i vare
   antal             SMALLINT     NOT NULL DEFAULT 1,
   bemaerkning       VARCHAR(500) NULL,
   stoerrelse        VARCHAR(10)  NULL,
-  koen              ENUM('herre','dame','unisex') NULL,
+  koen              ENUM('herre','dame','unisex','junior') NULL,
   farve             VARCHAR(50)  NULL,
   note              VARCHAR(255) NULL,
   status            ENUM('aaben','afventer_modtagelse','modtaget','ikke_tilgaengelig','udloebet')
@@ -49,6 +62,7 @@ CREATE TABLE varelinje (
   PRIMARY KEY (id),
   CONSTRAINT fk_varelinje_kundeseddel FOREIGN KEY (kundeseddel_id) REFERENCES kundeseddel (id),
   CONSTRAINT fk_varelinje_afsender FOREIGN KEY (afsender_butik_id) REFERENCES butik (id),
+  CONSTRAINT fk_varelinje_vare FOREIGN KEY (varenummer) REFERENCES vare (varenummer),
   CONSTRAINT ck_varelinje_antal CHECK (antal >= 1),
   KEY ix_varelinje_status (status),
   KEY ix_varelinje_kundeseddel (kundeseddel_id),

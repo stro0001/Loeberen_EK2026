@@ -5,7 +5,7 @@ const path = require('path');
 const mysql = require('mysql2/promise');
 const db = require('../../src/persistence/db');
 
-const TABELLER = ['sms_besked', 'notifikation', 'svar', 'varelinje', 'kundeseddel'];
+const TABELLER = ['sms_besked', 'notifikation', 'svar', 'varelinje', 'kundeseddel', 'vare'];
 
 // Seedfilerne ligger i /app/db/seeds/test i containeren og i ../db/seeds/test lokalt
 const SEED_MAPPER = [

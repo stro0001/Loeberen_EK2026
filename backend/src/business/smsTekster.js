@@ -9,10 +9,17 @@ const liste = (varer) => varer.map(beskriv).join(', ');
 const kort = (t) => (t.length > MAKS ? `${t.slice(0, MAKS - 1)}…` : t);
 const hilsen = (navn) => (navn ? `Hej ${navn}.` : 'Hej.');
 
+// "A", "A og B", "A, B og C"
+const varenavne = (varer) => {
+  const navne = varer.map((v) => v.varenavn);
+  return navne.length > 1 ? `${navne.slice(0, -1).join(', ')} og ${navne.at(-1)}` : navne[0] || '';
+};
+
 function afhentning({ kundeNavn, butikNavn, varer }) {
   return kort(
-    `${hilsen(kundeNavn)} Din bestilling er klar til afhentning i Løberen ${butikNavn}: ${liste(varer)}. ` +
-      'Venlig hilsen Løberen'
+    `${hilsen(kundeNavn)}\n` +
+      `Så er ${varenavne(varer)} kommet hjem til dig. Klar til afhentning her i butikken. God dag.\n` +
+      `Mvh Løberen ${butikNavn}`
   );
 }
 

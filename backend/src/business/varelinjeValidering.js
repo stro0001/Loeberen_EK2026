@@ -5,8 +5,12 @@
 const { ValideringsFejl } = require('./fejl');
 
 const KATEGORIER = ['loebesko', 'loebetoej', 'tilbehoer'];
-const KOEN = ['herre', 'dame', 'unisex'];
-const TELEFON = /^(\+45)?\d{8}$/; // dansk nummer: 8 cifre, evt. +45
+const KOEN = ['herre', 'dame', 'unisex', 'junior'];
+// Dansk nummer er standard: 8 cifre. Med + foran kan der bruges en landekode (fx +46...), i alt 8-15 cifre.
+const TELEFON = /^(\d{8}|\+\d{8,15})$/;
+const KUN_TAL = /^\d+$/;
+const KUN_BOGSTAVER = /^\p{L}+$/u;
+const HAR_TAL = /\d/;
 
 // FR-008: løbetøj XS-XL. FR-009: løbesko US 4 til US 15 i halve numre ("US 9,5")
 const STOERRELSER_LOEBETOEJ = ['XS', 'S', 'M', 'L', 'XL'];
@@ -21,7 +25,7 @@ function normaliserVarelinje(v = {}) {
   return {
     kategori: tekst(v.kategori),
     varenummer: tekst(v.varenummer),
-    varenavn: tekst(v.varenavn),
+    varenavn: tekst(v.varenavn).replace(/\s+/g, ' '), // ét mellemrum mellem ordene
     antal: v.antal === undefined || v.antal === null || v.antal === '' ? 1 : Number(v.antal),
     bemaerkning: valgfriTekst(v.bemaerkning),
     stoerrelse: valgfriTekst(v.stoerrelse),
@@ -33,7 +37,7 @@ function normaliserVarelinje(v = {}) {
 
 function normaliserKundeseddel(data = {}) {
   return {
-    initialer: tekst(data.initialer),
+    initialer: tekst(data.initialer).toUpperCase(), // initialer gemmes altid med store bogstaver
     kundeNavn: tekst(data.kundeNavn),
     kundeTelefon: tekst(data.kundeTelefon).replace(/\s/g, ''),
     varelinjer: Array.isArray(data.varelinjer) ? data.varelinjer.map(normaliserVarelinje) : [],
@@ -53,8 +57,8 @@ function validerKategoriFelter(v, fejl) {
           : 'Vælg en størrelse fra listen (XS, S, M, L eller XL)'
       );
     }
-    if (!v.koen) fejl('koen', 'Vælg køn (Herre, Dame eller Unisex)');
-    else if (!KOEN.includes(v.koen)) fejl('koen', 'Køn skal være Herre, Dame eller Unisex');
+    if (!v.koen) fejl('koen', 'Vælg køn (Herre, Dame, Unisex eller Junior)');
+    else if (!KOEN.includes(v.koen)) fejl('koen', 'Køn skal være Herre, Dame, Unisex eller Junior');
     if (v.note) fejl('note', 'Note bruges kun til tilbehør');
   }
   if (v.kategori === 'tilbehoer') {
@@ -71,6 +75,7 @@ function validerVarelinje(v, i, antalVarer, felter) {
 
   if (!KATEGORIER.includes(v.kategori)) fejl('kategori', 'Vælg en kategori');
   if (!v.varenummer) fejl('varenummer', 'Varenummer skal udfyldes');
+  else if (!KUN_TAL.test(v.varenummer)) fejl('varenummer', 'Varenummer må kun indeholde tal');
   if (!v.varenavn) fejl('varenavn', 'Varenavn skal udfyldes');
   if (!Number.isInteger(v.antal) || v.antal < 1) fejl('antal', 'Antal skal være et helt tal på mindst 1');
   validerKategoriFelter(v, fejl);
@@ -82,11 +87,18 @@ function validerKundeseddel(data) {
   const felter = [];
 
   if (!k.initialer) felter.push({ felt: 'initialer', besked: 'Dine initialer skal udfyldes' });
+  else if (!KUN_BOGSTAVER.test(k.initialer)) {
+    felter.push({ felt: 'initialer', besked: 'Initialer må kun indeholde bogstaver' });
+  }
   if (!k.kundeNavn) felter.push({ felt: 'kundeNavn', besked: 'Kundens navn skal udfyldes' });
+  else if (HAR_TAL.test(k.kundeNavn)) felter.push({ felt: 'kundeNavn', besked: 'Kundens navn må ikke indeholde tal' });
   if (!k.kundeTelefon) {
     felter.push({ felt: 'kundeTelefon', besked: 'Kundens telefonnummer skal udfyldes' });
   } else if (!TELEFON.test(k.kundeTelefon)) {
-    felter.push({ felt: 'kundeTelefon', besked: 'Telefonnummeret skal være 8 cifre (evt. med +45)' });
+    felter.push({
+      felt: 'kundeTelefon',
+      besked: 'Telefonnummeret skal være 8 cifre, eller + og landekode efterfulgt af nummeret',
+    });
   }
 
   // US4: en kundeseddel uden varer kan ikke gemmes

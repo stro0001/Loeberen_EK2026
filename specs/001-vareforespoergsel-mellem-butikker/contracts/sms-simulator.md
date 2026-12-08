@@ -16,7 +16,7 @@ fra `.env`. Skiftes der til en rigtig udbyder, ændres kun de to variabler og `p
 
 | Felt | Regel |
 |---|---|
-| til | Påkrævet, 8 cifre med eller uden `+45` |
+| til | Påkrævet, 8 cifre (dansk, får `+45` foran) eller + og landekode (8–15 cifre) |
 | afsender | Påkrævet, højst 11 tegn (som rigtige SMS-afsendernavne) |
 | tekst | Påkrævet, 1–640 tegn |
 

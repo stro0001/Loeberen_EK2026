@@ -2,16 +2,18 @@
 const { query } = require('./db');
 const { tilCamel, tilCamelListe } = require('./mapning');
 
+// Varenavnet ligger kun i varekataloget (tabellen vare) og hentes altid derfra (FR-011b)
+const MED_NAVN = 'SELECT v.*, va.varenavn FROM varelinje v JOIN vare va ON va.varenummer = v.varenummer';
+
 async function opret(conn, data) {
   const resultat = await query(
     `INSERT INTO varelinje
-       (kundeseddel_id, kategori, varenummer, varenavn, antal, bemaerkning, stoerrelse, koen, farve, note)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (kundeseddel_id, kategori, varenummer, antal, bemaerkning, stoerrelse, koen, farve, note)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       data.kundeseddelId,
       data.kategori,
       data.varenummer,
-      data.varenavn,
       data.antal ?? 1,
       data.bemaerkning ?? null,
       data.stoerrelse ?? null,
@@ -25,20 +27,20 @@ async function opret(conn, data) {
 }
 
 async function hentVedId(id, conn = null) {
-  const raekker = await query('SELECT * FROM varelinje WHERE id = ?', [id], conn);
+  const raekker = await query(`${MED_NAVN} WHERE v.id = ?`, [id], conn);
   return tilCamel(raekker[0]);
 }
 
 // Låser varen resten af transaktionen, så svar på samme vare behandles ét ad gangen
 // (fx to samtidige "sidste nej" eller to samtidige ja, research R5)
 async function laasVedId(conn, id) {
-  const raekker = await query('SELECT * FROM varelinje WHERE id = ? FOR UPDATE', [id], conn);
+  const raekker = await query(`${MED_NAVN} WHERE v.id = ? FOR UPDATE OF v`, [id], conn);
   return tilCamel(raekker[0]);
 }
 
 async function hentForKundeseddel(kundeseddelId, conn = null) {
   return tilCamelListe(
-    await query('SELECT * FROM varelinje WHERE kundeseddel_id = ? ORDER BY id', [kundeseddelId], conn)
+    await query(`${MED_NAVN} WHERE v.kundeseddel_id = ? ORDER BY v.id`, [kundeseddelId], conn)
   );
 }
 
@@ -68,7 +70,7 @@ async function saetStatus(conn, id, fraStatus, tilStatus, tid) {
 async function hentAabneMedFristFoer(nu) {
   return tilCamelListe(
     await query(
-      `SELECT v.* FROM varelinje v
+      `${MED_NAVN}
        JOIN kundeseddel k ON k.id = v.kundeseddel_id
        WHERE v.status = 'aaben' AND k.frist <= ?
        ORDER BY v.kundeseddel_id, v.id`,
@@ -82,10 +84,11 @@ async function hentAabneMedFristFoer(nu) {
 async function hentForespoergslerTilButik(butikId) {
   return tilCamelListe(
     await query(
-      `SELECT v.*,
+      `SELECT v.*, va.varenavn,
               k.oprettende_butik_id, k.initialer, k.oprettet, k.frist,
               s.svar AS eget_svar, s.kommentar AS egen_kommentar, s.tidspunkt AS eget_svar_tidspunkt
        FROM varelinje v
+       JOIN vare va ON va.varenummer = v.varenummer
        JOIN kundeseddel k ON k.id = v.kundeseddel_id
        LEFT JOIN svar s ON s.varelinje_id = v.id AND s.butik_id = ?
        WHERE v.status = 'aaben' AND k.oprettende_butik_id <> ?

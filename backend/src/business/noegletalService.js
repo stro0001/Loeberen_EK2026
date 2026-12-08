@@ -38,7 +38,7 @@ async function hent({ fra, til, butikKode } = {}) {
     butikId: butik ? butik.id : null,
   };
 
-  const [forespoergsler, forsendelser, sender, modtager, top10, status, timer] = await Promise.all([
+  const [forespoergsler, forsendelser, sender, modtager, top5, status, timer] = await Promise.all([
     noegletalRepository.antalForespoergsler(filter),
     noegletalRepository.antalForsendelser(filter),
     noegletalRepository.senderMest(filter),
@@ -58,7 +58,7 @@ async function hent({ fra, til, butikKode } = {}) {
     antalForsendelser: forsendelser,
     senderMest: sender,
     modtagerMest: modtager,
-    mestEfterspurgte: top10,
+    mestEfterspurgte: top5,
     statusFordeling,
     gnsTimerTilJa: timer === null ? null : Math.round(timer * 10) / 10,
   };

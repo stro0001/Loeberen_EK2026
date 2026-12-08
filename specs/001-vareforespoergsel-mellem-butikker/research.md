@@ -67,11 +67,23 @@ med *(gruppen)*, og valg, som gruppen overlod til planen, er markeret med *(plan
 - **Alternativer**: Generere OpenAPI ud fra JSDoc-kommentarer (`swagger-jsdoc`). Det er nemt at starte
   med, men kommentarerne kan nemt komme ud af trit med koden.
 
-## R7. Login: simuleret login med server-side sessions *(gruppen + planen)*
+## R7. Login: én adgangskode pr. rolle med server-side sessions *(gruppen + planen)*
 
-- **Beslutning** *(gruppen)*: Ingen faste logins. Brugeren vælger rolle (7 butikker eller Ledelse) og
-  skriver et vilkårligt navn og password. Kun tomme felter afvises. Spec'en er opdateret (US1, US12,
-  FR-001 til FR-003, afklaring 2026-12-07).
+- **Beslutning** *(gruppen)*: Brugeren vælger rolle (7 butikker eller Ledelse) og skriver rollens
+  adgangskode. Oprindeligt (2026-12-07) blev en vilkårlig adgangskode accepteret. Ændret 2026-12-08:
+  intet navnefelt, sessionens navn er butikkens navn (eller "Ledelse"), og hver rolle har sin egen
+  adgangskode (fokusområde 9). Ellers kunne alle vælge Ledelse og se nøgletallene, så de to målgruppers
+  forskellige rettigheder ikke kunne håndhæves. Personlige brugere er fravalgt, da medarbejderne deler
+  butikkens kasse.
+- **Beslutning** *(planen)*: Adgangskoderne ligger som `ADGANGSKODE_<KODE>` i `.env` (fx
+  `ADGANGSKODE_RO`, `ADGANGSKODE_LEDELSE`) i formatet `scrypt:<salt>:<hash>`. Klarteksten findes
+  ikke på serveren. Tjekket sker i `business/adgangskode.js` med `crypto.timingSafeEqual`. Hashen hentes
+  i `persistence/adgangskodeKilde.js`, så kun den fil skal ændres, hvis koderne flyttes til en database
+  eller et AD. Mangler en kode, kan rollen ikke logge ind (fail closed). Forkert kode giver 401 med
+  samme besked uanset årsag. Nye koder laves med `backend/scripts/lavAdgangskoder.js`.
+- **Ved læk af en adgangskode**: kør scriptet for den rolle, indsæt den nye linje i `.env`, og genstart
+  backend. Den gamle kode virker straks ikke længere. Er sessionsnøglen (`SESSION_SECRET`) lækket,
+  skiftes den på samme måde, hvilket logger alle ud.
 - **Beslutning** *(planen)*: **Server-side sessions** med `express-session` og en `httpOnly`-cookie
   (`SameSite=Lax`). Sessionen gemmer `{ rolle, butikId, navn }`. Middleware `kraeverButik` og
   `kraeverLedelse` beskytter endpoints. Password gemmes ikke.
@@ -84,7 +96,9 @@ med *(gruppen)*, og valg, som gruppen overlod til planen, er markeret med *(plan
   4. JWT's fordel (ingen server-state, flere servere) er ikke relevant med én backend-container.
 - **Session-store**: Standard `MemoryStore`. Sessioner forsvinder, når backend genstartes, hvilket er
   acceptabelt i en simulation (man logger bare på igen).
-- **Hashing (bcrypt)**: Ikke relevant, da passwords hverken tjekkes eller gemmes.
+- **Hashing (scrypt frem for bcrypt)**: scrypt er indbygget i Node (`crypto`), så der kommer ingen ny
+  afhængighed eller native build i Docker. Hashen indeholder heller ingen `$`-tegn, som docker compose
+  ellers forsøger at fortolke i `.env`.
 - **Alternativer**: JWT (se ovenfor), `express-mysql-session` (overlever genstart, men er en afhængighed
   mere).
 
@@ -132,8 +146,8 @@ med *(gruppen)*, og valg, som gruppen overlod til planen, er markeret med *(plan
   (constitution 3.5). Fejl (timeout eller ikke-2xx) gemmes på `sms_besked.fejl`, og medarbejderen kan
   prøve igen (edge case).
 - **Tekster på dansk** *(gruppen)*, skabeloner i `business/smsTekster.js`:
-  - Afhentning: "Hej {navn}. Din bestilling er klar til afhentning i Løberen {butik}: {varer}.
-    Venlig hilsen Løberen"
+  - Afhentning (ændret 2026-12-08): "Hej {navn}.\nSå er {varer} kommet hjem til dig. Klar til
+    afhentning her i butikken. God dag.\nMvh Løberen {butik}". {varer} er varenavnene som "A, B og C".
   - Ikke tilgængelig: "Hej {navn}. Vi kunne desværre ikke skaffe: {varer}. Venlig hilsen Løberen
     {butik}"
   - Afslag: "Hej {navn}. Vi kunne desværre ikke skaffe de varer, du har bestilt. Venlig hilsen

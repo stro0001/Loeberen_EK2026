@@ -3,9 +3,9 @@ const request = require('supertest');
 const { lavApp } = require('../../src/app');
 
 // rolleKode: butik.kode (fx 'RO') eller 'LEDELSE'
-async function logPaaSom(rolleKode, navn = 'Testbruger') {
+async function logPaaSom(rolleKode) {
   const agent = request.agent(lavApp());
-  const svar = await agent.post('/api/auth/login').send({ rolle: rolleKode, navn, password: 'test' });
+  const svar = await agent.post('/api/auth/login').send({ rolle: rolleKode, password: 'test' });
   if (svar.status !== 200) {
     throw new Error(`Login som ${rolleKode} fejlede (${svar.status}): ${JSON.stringify(svar.body)}`);
   }
