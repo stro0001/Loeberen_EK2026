@@ -4,20 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ledelse – Løberen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/styles.css">
   <!-- PRÆSENTATIONSLAG: ledelsens nøgletal. T091 (US12), T097 (US13), T101 (US14). -->
 </head>
 <body>
-  <header class="topbjaelke">
-    <h1>Løberen – Ledelse</h1>
-    <span class="bruger" id="lederNavn"></span>
-    <button type="button" id="logUd">Log ud</button>
+  <header class="top">
+    <div class="top__inner">
+      <span class="logo">
+        <span class="logo__maerke" aria-hidden="true">L</span>
+        <span class="logo__navn">LØBEREN</span>
+      </span>
+      <span class="butik-chip">Ledelse</span>
+      <div class="top__hoejre">
+        <span class="butik-chip" id="lederNavn"></span>
+        <button type="button" class="knap knap--lys-kant" id="logUd">Log ud</button>
+      </div>
+    </div>
   </header>
 
   <main>
-    <section id="noegletal">
-      <h2>Nøgletal</h2>
-      <form id="filterForm" class="raekke" novalidate>
+    <div class="side-hoved">
+      <p class="eyebrow">Alle 7 butikker</p>
+      <h1 class="display side-titel">Overblik</h1>
+      <p class="side-intro" id="visningTekst"></p>
+    </div>
+
+    <section id="noegletal" class="kort">
+      <form id="filterForm" class="filterlinje" novalidate>
         <div class="felt" data-felt="butik">
           <label for="butik">Butik</label>
           <select id="butik" name="butik"><option value="">Hele kæden</option></select>
@@ -31,33 +47,32 @@
           <input id="til" name="til" type="date">
         </div>
       </form>
-      <div id="noegletalFejl" class="fejlboks" role="alert" hidden></div>
-      <p class="diskret" id="visningTekst"></p>
-
-      <div class="noegletal-kort">
-        <div class="kort"><div class="diskret">Forespørgsler</div><div class="tal" id="antalForespoergsler">–</div></div>
-        <div class="kort"><div class="diskret">Forsendelser</div><div class="tal" id="antalForsendelser">–</div></div>
-        <div class="kort"><div class="diskret">Gns. tid til ja</div><div class="tal" id="gnsTid">–</div></div>
-      </div>
+      <div id="noegletalFejl" class="fejlboks" role="alert" hidden style="margin-top:16px"></div>
     </section>
 
+    <div class="noegletal-kort">
+      <div class="kort"><div class="diskret">Forespørgsler</div><div class="tal" id="antalForespoergsler">–</div></div>
+      <div class="kort"><div class="diskret">Forsendelser</div><div class="tal" id="antalForsendelser">–</div></div>
+      <div class="kort"><div class="diskret">Gns. tid til ja</div><div class="tal" id="gnsTid">–</div></div>
+    </div>
+
     <div class="noegletal-tabeller">
-      <section>
-        <h2>Sender mest</h2>
+      <section class="kort">
+        <h2 class="kort__titel">Sender mest</h2>
         <table><thead><tr><th>Butik</th><th>Sendte varer</th></tr></thead><tbody id="senderMest"></tbody></table>
       </section>
-      <section>
-        <h2>Modtager mest</h2>
+      <section class="kort">
+        <h2 class="kort__titel">Modtager mest</h2>
         <table><thead><tr><th>Butik</th><th>Modtagne varer</th></tr></thead><tbody id="modtagerMest"></tbody></table>
       </section>
-      <section>
-        <h2>Status på varer</h2>
+      <section class="kort">
+        <h2 class="kort__titel">Status på varer</h2>
         <table><thead><tr><th>Status</th><th>Antal</th></tr></thead><tbody id="statusFordeling"></tbody></table>
       </section>
     </div>
 
-    <section>
-      <h2>Top 10 mest efterspurgte varer</h2>
+    <section class="kort">
+      <h2 class="kort__titel">Top 10 mest efterspurgte varer</h2>
       <table>
         <thead><tr><th>#</th><th>Varenummer</th><th>Varenavn</th><th>Kategori</th><th>Antal</th></tr></thead>
         <tbody id="mestEfterspurgte"></tbody>
