@@ -22,6 +22,7 @@ CREATE TABLE kundeseddel (
   kunde_telefon       VARCHAR(20)  NULL,      -- NULL efter anonymisering (FR-032)
   oprettet            DATETIME     NOT NULL,
   frist               DATETIME     NOT NULL,  -- oprettet + 5 døgn (FR-025)
+  afhentet            DATETIME     NULL,      -- kunden har hentet varerne (fase 5 -> afsluttet)
   afsluttet           DATETIME     NULL,
   anonymiseret        DATETIME     NULL,
   PRIMARY KEY (id),

@@ -42,6 +42,16 @@ async function saetAfsluttet(id, tid, conn = null) {
   return resultat.affectedRows;
 }
 
+// Kunden har hentet varerne (fase 5 -> afsluttet)
+async function saetAfhentet(id, tid, conn = null) {
+  const resultat = await query(
+    'UPDATE kundeseddel SET afhentet = ? WHERE id = ? AND afhentet IS NULL',
+    [tid, id],
+    conn
+  );
+  return resultat.affectedRows;
+}
+
 // Kundesedler, der blev afsluttet før `graense` og ikke er anonymiseret endnu (FR-032)
 async function hentTilAnonymisering(graense) {
   return tilCamelListe(
@@ -66,4 +76,4 @@ async function anonymiser(conn, id, tid) {
   );
 }
 
-module.exports = { opret, hentVedId, hentForButik, saetAfsluttet, hentTilAnonymisering, anonymiser };
+module.exports = { opret, hentVedId, hentForButik, saetAfsluttet, saetAfhentet, hentTilAnonymisering, anonymiser };
