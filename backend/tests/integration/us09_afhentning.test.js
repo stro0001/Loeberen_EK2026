@@ -33,9 +33,10 @@ describe('US9: Kunden får besked om afhentning', () => {
     expect(tekst).toContain('Pegasus 41');
     expect(tekst).toContain('Løbetrøje');
 
-    // Alle varer modtaget og SMS sendt: kundesedlen er afsluttet
+    // SMS sendt: kundesedlen afventer nu kundeafhentning og er ikke afsluttet endnu
     const kundeseddel = (await roskilde.get('/api/kundesedler/1')).body;
-    expect(kundeseddel.afsluttet).not.toBeNull();
+    expect(kundeseddel.afsluttet).toBeNull();
+    expect(kundeseddel.afhentet).toBeNull();
     expect(kundeseddel.klarTilSms).toBe(false);
   });
 
@@ -81,7 +82,39 @@ describe('US9: Kunden får besked om afhentning', () => {
     expect(igen.status).toBe(200);
     expect(igen.body.sendt).not.toBeNull();
     kundeseddel = (await roskilde.get('/api/kundesedler/1')).body;
-    expect(kundeseddel.afsluttet).not.toBeNull();
+    expect(kundeseddel.afsluttet).toBeNull(); // afventer stadig kundeafhentning
+  });
+
+  test('standardbeskeden fortæller, at SMS\'en ikke kan besvares', async () => {
+    await roskilde.post('/api/kundesedler/1/sms');
+    const { tekst } = smsGateway.send.mock.calls[0][0];
+    expect(tekst).toContain('Denne SMS kan ikke besvares');
+    expect(tekst).toContain('ring til Løberen Roskilde eller kig forbi butikken');
+  });
+
+  test('kundeafhentning: "Afhentet" afslutter kundesedlen', async () => {
+    await roskilde.post('/api/kundesedler/1/sms');
+    const svar = await roskilde.post('/api/kundesedler/1/afhentet');
+    expect(svar.status).toBe(200);
+    expect(svar.body.afhentet).not.toBeNull();
+    expect(svar.body.afsluttet).not.toBeNull();
+
+    // Kan ikke markeres to gange
+    expect((await roskilde.post('/api/kundesedler/1/afhentet')).status).toBe(409);
+  });
+
+  test('kundeafhentning: kan ikke markeres som afhentet, før SMS\'en er sendt', async () => {
+    expect((await roskilde.post('/api/kundesedler/1/afhentet')).status).toBe(409);
+
+    smsGateway.send.mockRejectedValueOnce(new Error('nede'));
+    await roskilde.post('/api/kundesedler/1/sms');
+    expect((await roskilde.post('/api/kundesedler/1/afhentet')).status).toBe(409);
+    expect((await roskilde.get('/api/kundesedler/1')).body.afhentet).toBeNull();
+  });
+
+  test('kundeafhentning: en anden butik kan ikke markere afhentet (403)', async () => {
+    await roskilde.post('/api/kundesedler/1/sms');
+    expect((await (await logPaaSom('VE')).post('/api/kundesedler/1/afhentet')).status).toBe(403);
   });
 
   test('der kan ikke sendes en afhentnings-SMS to gange', async () => {

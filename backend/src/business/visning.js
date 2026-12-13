@@ -60,6 +60,7 @@ function kundeseddelTilVisning(k, butikker, varelinjer = [], sms = []) {
     kundeTelefon: k.kundeTelefon ?? null,
     oprettet: k.oprettet,
     frist: k.frist,
+    afhentet: k.afhentet ?? null,
     afsluttet: k.afsluttet ?? null,
     klarTilSms: alleAfgjort && nogenModtaget && !afhentningFindes,
     varelinjer: varelinjer.map((v) => varelinjeTilVisning(v, butikker, v.svar)),

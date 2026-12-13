@@ -4,7 +4,7 @@
 //   #ny                ny kundeseddel: kunde én gang + én eller flere varer (US2, US3, US4)
 //   #udgaaende[/filter] jeres forespørgsler til de andre butikker (US7, US8, US9, US10)
 //   #indgaaende        de andre butikkers forespørgsler til jer (US5, US6)
-//   #sag/<id>[/<vare>] følg én vare fra kundeseddel til SMS (US7, US8, US9, US10)
+//   #sag/<id>[/<vare>] følg én vare fra kundeseddel til kunden har hentet den (US7, US8, US9, US10)
 // Overskriften på alle kort er varenavnet – kunden står under.
 import { api, ApiFejl } from './api.js';
 import { visFelter } from './kategoriFelter.js';
@@ -24,6 +24,7 @@ const FILTRE = [
   ['afventer', 'Afventer svar'],
   ['paavej', 'På vej til jer'],
   ['klar', 'Modtaget'],
+  ['afhentning', 'Afventer kundeafhentning'],
   ['afsluttet', 'Afsluttet'],
 ];
 
@@ -104,8 +105,10 @@ function visFejlboks(boks, besked) {
 const andreButikker = () =>
   tilstand.butikker.filter((b) => b.id !== tilstand.session.butik.id && b.kode !== tilstand.session.butik.kode);
 
-// ---------- Forløbet for én vare (de 5 trin) ----------
-// 1 oprettet · 2 sendt til butikkerne · 3 en butik har sagt ja · 4 modtaget · 5 kunden har fået SMS
+// ---------- Forløbet for én vare (de 6 trin) ----------
+// 1 oprettet · 2 sendt til butikkerne · 3 en butik har sagt ja · 4 modtaget – send SMS
+// 5 afventer kundeafhentning (SMS sendt) · 6 afhentet (afsluttet)
+const TRIN = 6;
 
 function forloeb(k, v) {
   const andre = andreButikker().length;
@@ -126,9 +129,14 @@ function forloeb(k, v) {
         handling: 'Markér som modtaget, når varen er kommet',
       };
     case 'modtaget':
+      if (k.afhentet) {
+        return { gruppe: 'afsluttet', trin: 6, pille: 'faerdig', tekst: 'Afhentet', slut: true,
+          fod: `Afhentet ${siden(k.afhentet)}` };
+      }
       if (smsSendt) {
-        return { gruppe: 'afsluttet', trin: 5, pille: 'faerdig', tekst: 'Kunden har fået SMS', slut: true,
-          fod: `SMS sendt ${siden(afhentningsSms.sendt)}` };
+        return { gruppe: 'afhentning', trin: 5, pille: 'afventer', tekst: 'Afventer kundeafhentning',
+          fod: `SMS sendt ${siden(afhentningsSms.sendt)}`,
+          handling: 'Tryk “Afhentet”, når kunden henter varen' };
       }
       return {
         gruppe: 'klar', trin: 4, pille: 'klar', tekst: 'Modtaget',
@@ -147,8 +155,8 @@ function forloeb(k, v) {
 
 function fremdrift(trin, { slut = false, graa = false } = {}) {
   const klasse = `fremdrift${slut ? ' fremdrift--slut' : ''}${graa ? ' fremdrift--graa' : ''}`;
-  return el('div', { klasse, role: 'img', 'aria-label': `Trin ${trin} af 5` },
-    [1, 2, 3, 4, 5].map((i) => el('span', { klasse: i <= trin ? 'fyldt' : '' })));
+  return el('div', { klasse, role: 'img', 'aria-label': `Trin ${trin} af ${TRIN}` },
+    Array.from({ length: TRIN }, (_, i) => el('span', { klasse: i < trin ? 'fyldt' : '' })));
 }
 
 const pille = (klasse, tekst) => el('span', { klasse: `pille pille--${klasse}`, tekst });
@@ -178,7 +186,8 @@ function udgaaendeKort({ k, v, f }) {
     el('div', { klasse: 'vkort__bund' },
       ikon('person', 16),
       el('div', {},
-        el('span', { klasse: 'vkort__kunde', tekst: k.kundeNavn || 'Anonymiseret kunde' }),
+        el('span', { klasse: 'vkort__kunde',
+          tekst: [k.kundeNavn || 'Anonymiseret kunde', k.kundeTelefon].filter(Boolean).join(' · ') }),
         el('span', { klasse: 'vkort__fod', tekst: f.fod })),
       el('span', { klasse: 'pil' }, ikon('vinkel', 18))));
 }
@@ -319,7 +328,8 @@ function visOversigt() {
     felt('#indgaaende', 'bakke', ubesvarede, 'Indgående – venter på jer', ubesvarede > 0),
     felt('#udgaaende/afventer', 'ur', antal('afventer'), 'Afventer svar'),
     felt('#udgaaende/paavej', 'lastbil', antal('paavej'), 'På vej til jer'),
-    felt('#udgaaende/klar', 'pose', antal('klar'), 'Modtaget – klar til kunden'),
+    felt('#udgaaende/klar', 'pose', antal('klar'), 'Modtaget – send SMS til kunden'),
+    felt('#udgaaende/afhentning', 'person', antal('afhentning'), 'Afventer kundeafhentning'),
   );
 
   const seneste = udg
@@ -538,6 +548,17 @@ function tidslinje(k, v) {
     punkter.push(tidslinjePunkt('kommende', 'besked', 'Kunden får SMS', 'Når varen er modtaget'));
   }
 
+  // 6: kunden henter varen
+  if (!afgjortUden) {
+    if (k.afhentet) {
+      punkter.push(tidslinjePunkt('faerdig', 'person', 'Afhentet af kunden', tidspunkt(k.afhentet)));
+    } else if (v.status === 'modtaget' && sendt) {
+      punkter.push(tidslinjePunkt('aktuel', 'person', 'Afventer kundeafhentning', 'Tryk “Afhentet”, når kunden henter varen'));
+    } else {
+      punkter.push(tidslinjePunkt('kommende', 'person', 'Kunden henter varen', 'Når kunden har fået SMS'));
+    }
+  }
+
   return el('ol', { klasse: 'tidslinje' }, punkter);
 }
 
@@ -582,6 +603,7 @@ function kundeseddelInfo(k, v) {
       raekke('Oprettet af', `${k.initialer} · ${k.oprettendeButik.navn}`),
       raekke('Oprettet', tidspunkt(k.oprettet)),
       raekke('Frist', tidspunkt(k.frist)),
+      raekke('Afhentet', k.afhentet ? tidspunkt(k.afhentet) : null),
       raekke('Afsluttet', k.afsluttet ? tidspunkt(k.afsluttet) : null))),
     k.varelinjer.length > 1
       ? el('div', { style: 'margin-top:18px' },
@@ -632,7 +654,13 @@ async function visSag(kundeseddelId, vareId) {
           el('p', {}, el('strong', { tekst: 'Alle varer på sedlen er afgjort.' }), ' Giv kunden besked.'),
           el('button', { type: 'button', klasse: 'knap knap--roed', onclick: () => aabnSmsDialog(k) },
             ikon('besked', 18), 'Send SMS til kunden'))
-      : null;
+      : f.gruppe === 'afhentning'
+        ? el('div', { klasse: 'handlingsbar' },
+            el('p', {}, el('strong', { tekst: `Er ${k.kundeNavn || 'kunden'} kommet for at hente varerne?` }),
+              k.kundeTelefon ? ` Tlf. ${k.kundeTelefon}` : ''),
+            el('button', { type: 'button', klasse: 'knap knap--roed', onclick: () => markerAfhentet(k) },
+              ikon('flueben', 18), 'Afhentet'))
+        : null;
 
   indhold.replaceChildren(
     el('div', { klasse: 'sag-hoved' },
@@ -657,6 +685,22 @@ async function visSag(kundeseddelId, vareId) {
 async function markerModtaget(varelinjeId) {
   try {
     await api(`/varelinjer/${varelinjeId}/modtaget`, { metode: 'POST' });
+  } catch (fejl) {
+    alert(fejl.message);
+  }
+  await hentData();
+  vis({ stille: true });
+}
+
+// Kunden har hentet varerne: hele kundesedlen går til Afsluttet
+async function markerAfhentet(k) {
+  const modtagne = k.varelinjer.filter((v) => v.status === 'modtaget');
+  const tekst = modtagne.length > 1
+    ? `Markér alle ${modtagne.length} varer på kundeseddel #${k.id} som afhentet?`
+    : `Markér ${modtagne[0]?.varenavn ?? 'varen'} som afhentet?`;
+  if (!confirm(tekst)) return;
+  try {
+    await api(`/kundesedler/${k.id}/afhentet`, { metode: 'POST' });
   } catch (fejl) {
     alert(fejl.message);
   }

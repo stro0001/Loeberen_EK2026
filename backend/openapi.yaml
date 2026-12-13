@@ -213,6 +213,23 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Fejl' }
 
+  /kundesedler/{id}/afhentet:
+    post:
+      tags: [SMS]
+      summary: Markér at kunden har hentet varerne (fase 5 Afventer kundeafhentning -> afsluttet)
+      description: Kun når afhentnings-SMS'en er sendt. Kundesedlen afsluttes, når også eventuelle andre SMS'er er sendt.
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Opdateret kundeseddel
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kundeseddel' }
+        '403': { $ref: '#/components/responses/IngenAdgang' }
+        '404': { $ref: '#/components/responses/IkkeFundet' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+
   /sms/{id}/gensend:
     post:
       tags: [SMS]
@@ -567,6 +584,7 @@ components:
         kundeTelefon: { type: string, nullable: true }
         oprettet: { type: string, format: date-time }
         frist: { type: string, format: date-time }
+        afhentet: { type: string, format: date-time, nullable: true, description: 'Kunden har hentet varerne' }
         afsluttet: { type: string, format: date-time, nullable: true }
         klarTilSms: { type: boolean, description: 'Alle varer afgjort, og afhentnings-SMS mangler' }
         varelinjer:

@@ -1,6 +1,8 @@
 // LOGIKLAG / business: SMS til kunden
 // T078 (US9): afhentnings-SMS (standard eller redigeret), gensend og afslutning af kundesedlen.
 // T083 (US10): ikke-tilgængelig-SMS efter afhentning og automatisk afslags-SMS.
+// Kundeafhentning: efter afhentnings-SMS'en venter kundesedlen på, at kunden henter varerne.
+// Først når medarbejderen klikker "Afhentet", bliver kundesedlen afsluttet.
 // FR-020 til FR-024, FR-029, FR-032, SC-009, edge case om SMS-fejl.
 const kundeseddelRepository = require('../persistence/kundeseddelRepository');
 const smsBeskedRepository = require('../persistence/smsBeskedRepository');
@@ -81,7 +83,8 @@ async function sendIkkeTilgaengeligHvisNoedvendig(kundeseddel, nu) {
   return gemOgSend(kundeseddel, 'ikke_tilgaengelig', tekst, nu);
 }
 
-// Kundesedlen er afsluttet, når alle varer er afgjort, og de nødvendige SMS'er er sendt (data-model.md)
+// Kundesedlen er afsluttet, når alle varer er afgjort, de nødvendige SMS'er er sendt (data-model.md),
+// og kunden har hentet varerne, hvis nogen blev modtaget
 async function afslutHvisFaerdig(kundeseddelId, nu) {
   const k = await hentMedSms(kundeseddelId);
   if (!k || k.afsluttet || !alleAfgjort(k.varelinjer)) return false;
@@ -89,6 +92,7 @@ async function afslutHvisFaerdig(kundeseddelId, nu) {
   const faerdig =
     modtagne(k.varelinjer).length > 0
       ? erSendt(k.sms, 'afhentning') &&
+        Boolean(k.afhentet) &&
         (ikkeSkaffede(k.varelinjer).length === 0 || erSendt(k.sms, 'ikke_tilgaengelig'))
       : erSendt(k.sms, 'afslag');
 
@@ -146,6 +150,17 @@ async function gensend(bruger, smsId, nu) {
   return smsTilVisning(await smsBeskedRepository.hentVedId(sms.id));
 }
 
+// POST /kundesedler/{id}/afhentet: kunden har hentet varerne. Kræver, at afhentnings-SMS'en er sendt.
+async function markerAfhentet(bruger, kundeseddelId, nu) {
+  const k = await hentEgen(bruger, kundeseddelId);
+  if (k.afhentet) throw new KonfliktFejl('Kundesedlen er allerede markeret som afhentet');
+  if (!erSendt(k.sms, 'afhentning')) {
+    throw new KonfliktFejl('Kunden har ikke fået SMS om afhentning endnu. Send SMS\'en først');
+  }
+  await kundeseddelRepository.saetAfhentet(k.id, nu);
+  await afslutHvisFaerdig(k.id, nu);
+}
+
 // US10 (FR-023): når alle varer er afgjort, og ingen er modtaget, får kunden automatisk én afslags-SMS.
 // Kaldes efter "ikke tilgængelig" (svarService) og efter udløb (udloebService). Kaster ikke fejl.
 async function vurderAutomatiskSms(kundeseddelId, nu) {
@@ -164,5 +179,6 @@ module.exports = {
   sendAfhentning,
   gensend,
   afslutHvisFaerdig,
+  markerAfhentet,
   vurderAutomatiskSms,
 };

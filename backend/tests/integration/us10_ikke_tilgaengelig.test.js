@@ -24,7 +24,11 @@ describe('US10: Besked om varer, der ikke kan skaffes', () => {
     expect(tekster[0]).toContain('Pegasus 41');
     expect(tekster[1]).toContain('Vi kunne desværre ikke skaffe: Løbetrøje');
 
-    // Begge SMS'er er sendt, så kundesedlen er afsluttet (FR-032)
+    // Begge SMS'er er sendt, men kunden har ikke hentet varen endnu
+    expect((await roskilde.get('/api/kundesedler/1')).body.afsluttet).toBeNull();
+
+    // Når kunden har hentet varen, er kundesedlen afsluttet (FR-032)
+    expect((await roskilde.post('/api/kundesedler/1/afhentet')).status).toBe(200);
     expect((await roskilde.get('/api/kundesedler/1')).body.afsluttet).not.toBeNull();
   });
 

@@ -343,7 +343,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 40px 24px 80px; }
 .hkort:not(.hkort--roed):not(.hkort--sort) .hkort__cta { color: var(--roed); }
 
 /* Statusfelter (tæller) */
-.statusfelter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.statusfelter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
 .statusfelt {
   display: flex;
   flex-direction: column;
@@ -422,7 +422,7 @@ a.vkort:hover { border-color: var(--sort); transform: translateY(-1px); }
 .vkort__knapper { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
 
 /* Fremdrift i 5 trin */
-.fremdrift { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.fremdrift { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
 .fremdrift span { height: 4px; border-radius: 2px; background: var(--flade-2); }
 .fremdrift span.fyldt { background: var(--roed); }
 .fremdrift--slut span.fyldt { background: var(--sort); }
