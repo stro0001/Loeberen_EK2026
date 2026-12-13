@@ -134,7 +134,7 @@ function forloeb(k, v) {
           fod: `Afhentet ${siden(k.afhentet)}` };
       }
       if (smsSendt) {
-        return { gruppe: 'afhentning', trin: 5, pille: 'afventer', tekst: 'Afventer kundeafhentning',
+        return { gruppe: 'afhentning', trin: 5, pille: 'afhentning', tekst: 'Afventer kundeafhentning',
           fod: `SMS sendt ${siden(afhentningsSms.sendt)}`,
           handling: 'Tryk “Afhentet”, når kunden henter varen' };
       }
@@ -144,11 +144,11 @@ function forloeb(k, v) {
         handling: k.klarTilSms ? 'Send SMS til kunden' : afhentningsSms ? 'SMS fejlede – prøv igen' : null,
       };
     case 'ikke_tilgaengelig':
-      return { gruppe: 'afsluttet', trin: 3, pille: 'ikke', tekst: 'Ikke fundet', graa: true,
+      return { gruppe: 'afsluttet', trin: 3, pille: 'ikke', tekst: 'Ikke tilgængelig', graa: true,
         fod: 'Ingen butik havde varen' };
     case 'udloebet':
     default:
-      return { gruppe: 'afsluttet', trin: 2, pille: 'ikke', tekst: 'Udløbet', graa: true,
+      return { gruppe: 'afsluttet', trin: 2, pille: 'udloebet', tekst: 'Udløbet', graa: true,
         fod: `Fristen udløb ${dato(k.frist)}` };
   }
 }

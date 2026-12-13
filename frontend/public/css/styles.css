@@ -448,6 +448,8 @@ a.vkort:hover { border-color: var(--sort); transform: translateY(-1px); }
 .pille--klar { background: var(--roed); color: var(--hvid); }
 .pille--faerdig { background: var(--flade-2); color: var(--sort); }
 .pille--ikke { background: var(--flade); color: var(--tekst-3); }
+.pille--udloebet { background: var(--hvid); color: var(--tekst-3); box-shadow: inset 0 0 0 1px var(--tekst-3); }
+.pille--afhentning { background: var(--hvid); color: var(--roed); box-shadow: inset 0 0 0 1px var(--roed); }
 
 /* Filter-chips og søgning */
 .vaerktoejer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
