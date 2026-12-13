@@ -447,3 +447,12 @@ på det spor, der blokerer. Spor D har færrest SP og kan derfor også hjælpe s
 
 Efter hver story: kør testen for storyen, kør alle tests og commit (gruppen committer selv,
 constitution 1.1).
+
+---
+
+## Phase 20: Convergence
+
+- [X] T117 CRITICAL: Opdatér `specs/001-vareforespoergsel-mellem-butikker/plan.md` med ændringerne fra 2026-12-08: login med én adgangskode pr. rolle (scrypt-hash i `.env`) i stedet for "simuleret login" (Summary, *Ændringer i spec'en*, Constitution Check 2.2), varekataloget (`vare`-tabel, `vareService.js`, `vareRepository.js`, `vareController.js`), `adgangskode.js`/`adgangskodeKilde.js`, `backend/scripts/lavAdgangskoder.js`, `db/migrations/` og `frontend/public/js/{grafer,ikoner}.js` i *Source Code*, og et afsnit *Ændringer under implementering (2026-12-08)* per Constitution 2.2 (contradicts)
+- [X] T118 Opdatér `README.md`, så login beskrives som butik + butikkens adgangskode (ikke "vilkårligt navn og password"), og start-afsnittet har trinnet `docker compose run --rm --no-deps backend node scripts/lavAdgangskoder.js` samt migrationen `db/migrations/2026-12-08_varekatalog.sql` for en eksisterende database, som i quickstart.md per FR-001 (contradicts)
+- [X] T119 Udfyld *Ansvarsfordeling* i `specs/001-vareforespoergsel-mellem-butikker/plan.md` (domæner og user stories) ud fra, hvem der har lavet hvad per plan: Ansvarsfordeling (partial)
+- [X] T120 Ret kommentaren "Top 10" til "Top 5" i `backend/src/persistence/noegletalRepository.js` per FR-026 (partial)
