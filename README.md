@@ -13,6 +13,9 @@ Kræver Docker Desktop med Docker Compose v2.
 
 ```bash
 cp .env.example .env        # udfyld passwords, SESSION_SECRET og SMS_API_KEY
+# Lav adgangskoder til de 7 butikker og ledelsen. Klarteksten vises kun her: gem den.
+# Indsæt ADGANGSKODE_-linjerne i .env (kun hashes). Uden dem kan ingen logge ind.
+docker compose run --rm --no-deps backend node scripts/lavAdgangskoder.js
 docker compose up --build
 ```
 
@@ -22,9 +25,17 @@ docker compose up --build
 | http://localhost:3000/api/docs | Swagger UI med hele API'et |
 | http://localhost:4000 | sms-simulatorens telefon-indbakke |
 
-Login er simuleret: vælg en butik (eller Ledelse), og skriv et vilkårligt navn og password.
+Login: vælg en butik (eller Ledelse), og skriv rollens adgangskode. Hver butik og ledelsen har sin egen
+adgangskode, som kun gemmes som scrypt-hash i `.env` (FR-001).
 
 Databasen starter tom bortset fra de 7 butikker. Nulstil alt med `docker compose down -v`.
+
+Er jeres database oprettet før 2026-12-08, mangler varekataloget (fejlen `Table 'loeberen.vare' doesn't
+exist`). Migrér den én gang, eller nulstil med `docker compose down -v`:
+
+```bash
+docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < db/migrations/2026-12-08_varekatalog.sql
+```
 
 ## Test
 
