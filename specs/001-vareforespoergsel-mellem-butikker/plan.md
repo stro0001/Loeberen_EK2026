@@ -15,13 +15,16 @@ Google Sheet bruges kun som forlæg og importeres ikke. Kundens persondata anony
 afslutning.
 
 **Teknisk tilgang**: 3-lags arkitektur (ren HTML/CSS/JS → Node.js/Express REST API → MySQL), kørt
-med `docker compose up`. API'et er contract-first med OpenAPI og Swagger UI. Login er simuleret med
-server-side sessions, og døgnjobs kører med node-cron. Begrundelser står i [research.md](./research.md).
+med `docker compose up`. API'et er contract-first med OpenAPI og Swagger UI. Login sker med én
+adgangskode pr. butik og ledelse (scrypt-hash i `.env`) og server-side sessions, og døgnjobs kører med node-cron. Begrundelser står i [research.md](./research.md).
 
 **Ændringer i spec'en** (constitution 2.2):
 - Login er ændret til et simuleret login uden faste brugere (US1, US12, FR-001 til FR-003, afklaring 2026-12-07).
 - Efter analyze 2026-12-07: en vare med ja forsvinder hos de andre butikker (FR-014, FR-016), og
   importen af historiske data er udgået (US15, FR-030 til FR-031). Constitution er opdateret til 2.0.0.
+- Efter frontend-redesign 2026-12-08: login med én adgangskode pr. rolle i stedet for simuleret login
+  (FR-001), feltregler på kundesedlen (FR-011a), køn Junior, ny standard-SMS, top 5 varer og
+  varekatalog med ét varenavn pr. varenummer (FR-011b).
 
 ## Technical Context
 
@@ -64,7 +67,7 @@ brugertekst og alle SMS'er er på dansk.
 |---|---|---|---|
 | 1.1–1.2 | Ingen commit/push uden tilladelse | ✅ | Agenten laver kun lokale filer. Gruppen committer selv |
 | 2.1 | Spec Kit-rækkefølge | ✅ | Constitution → spec → clarify → **plan** → tasks |
-| 2.2 | Bagudrettet opdatering | ✅ | spec.md er opdateret med simuleret login (US1, US12, FR-001 til FR-003) |
+| 2.2 | Bagudrettet opdatering | ✅ | spec.md, research.md, data-model.md, quickstart.md og plan.md er opdateret med ændringerne fra 2026-12-07 og 2026-12-08 |
 | 3.1 | 3-lags, afhængigheder nedad | ✅ | frontend → `/api` → presentation → business → persistence → MySQL (R2, R3) |
 | 3.2 | MySQL er source of truth, systemet starter tomt, Google Sheet kun som forlæg | ✅ | Kun de 7 butikker seedes i `schema.sql`. Arket ligger i `Metoder/` (constitution 2.0.0) |
 | 3.3 | REST/JSON + Swagger koblet på backend og i overensstemmelse med koden | ✅ | Contract-first `openapi.yaml`, `/api/docs`, validator (R6) |
@@ -104,22 +107,25 @@ docker-compose.yml          # db, backend, frontend, sms-simulator (+ db-test un
 
 db/                         # DATALAG
 ├── schema.sql              # tabeller + seed af de 7 butikker (køres af MySQL ved første opstart)
+├── migrations/             # ændringer til en eksisterende database (2026-12-08_varekatalog.sql)
 └── seeds/test/             # forudindlæste testdata pr. user story (us02_…sql, us05_…sql, …)
 
 backend/                    # LOGIKLAG (REST API)
 ├── Dockerfile
 ├── package.json
 ├── openapi.yaml            # kontrakten (contract-first)
+├── scripts/lavAdgangskoder.js  # laver scrypt-hashes til ADGANGSKODE_-linjerne i .env
 ├── src/
 │   ├── app.js              # Express-opsætning: session, validator, swagger, routes
 │   ├── server.js           # start: jobs → listen
 │   ├── presentation/       # HTTP: routes.js (samlet router), controllers, middleware/adgang.js
 │   │                       #   (kraeverLogin, kraeverButik, kraeverLedelse)
 │   ├── business/           # services: auth, kundeseddel, forespoergsel, svar, status, notifikation,
-│   │                       #   sms, udloeb, anonymisering, noegletal, butik + varelinjeValidering,
-│   │                       #   smsTekster, visning.js (svar i kontraktens format), fejl.js (fejlklasser)
-│   ├── persistence/        # repositories (rå SQL via mysql2, inkl. noegletalRepository), db.js
-│   │                       #   (pool + transaktioner), smsGateway.js
+│   │                       #   sms, udloeb, anonymisering, noegletal, butik, vare (varekatalog) + varelinjeValidering,
+│   │                       #   smsTekster, adgangskode.js (scrypt), visning.js (svar i kontraktens
+│   │                       #   format), fejl.js (fejlklasser)
+│   ├── persistence/        # repositories (rå SQL via mysql2, inkl. noegletalRepository og vareRepository),
+│   │                       #   db.js (pool + transaktioner), smsGateway.js, adgangskodeKilde.js (læser .env)
 │   └── jobs/               # node-cron-planlægning (kalder business-services)
 └── tests/
     ├── unit/               # business-laget med falske repositories
@@ -134,7 +140,9 @@ frontend/                   # PRÆSENTATIONSLAG
     ├── butik.html          # kundesedler, indgående forespørgsler, notifikationer
     ├── ledelse.html        # nøgletal
     ├── css/styles.css
-    └── js/                 # api.js (fetch-wrapper), login.js, butik.js, ledelse.js, kategoriFelter.js
+    ├── img/                # logo og baggrund
+    └── js/                 # api.js (fetch-wrapper), login.js, butik.js, ledelse.js, kategoriFelter.js,
+                            #   grafer.js (diagrammer til nøgletal), ikoner.js
 
 sms-simulator/              # EKSTERN TJENESTE (simuleret SMS-udbyder)
 ├── Dockerfile
@@ -162,7 +170,7 @@ URL'en `/api`.
 |---|---|---|---|---|
 | US1 Log på som butik | login.html | authService | `/auth/*` | – |
 | US2 Opret kundeseddel | butik.html | kundeseddelService, validering | `POST /kundesedler` | – (kun butikker fra schema.sql) |
-| US3 Kategori-felter | kategoriFelter.js | validering | (samme) | – |
+| US3 Kategori-felter | kategoriFelter.js, butik.html | validering, vareService (FR-011b) | `GET`/`PATCH /varer/{varenummer}` | – |
 | US4 Flere varer | butik.html | kundeseddelService | (samme) | – |
 | US5 Besvar | butik.html | svarService (første ja vinder, R5) | `POST /varelinjer/{id}/svar` | us05 |
 | US6 Afgjort | butik.html | svarService, forespoergselService | (svar) | us06 |
@@ -193,6 +201,23 @@ Opdateret efter constitution 2.2, så plan og kode passer sammen:
   `business/visning.js` og røgtesten `tests/unit/m0_fundament.test.js`.
 - **Nøgletal pr. butik og periode**: besluttet under implementering og skrevet ind i spec'en (FR-027, FR-028).
 
+## Ændringer under implementering (2026-12-08)
+
+Opdateret efter constitution 2.2 (fundet af `/speckit-converge`):
+
+- **Login med adgangskode pr. rolle** (FR-001, research R7): hver butik og ledelsen har sin egen
+  adgangskode, gemt som scrypt-hash i `.env` (`ADGANGSKODE_KBH` … `ADGANGSKODE_LEDELSE`). Forkert kode
+  giver 401. Nye filer: `business/adgangskode.js`, `persistence/adgangskodeKilde.js` og
+  `scripts/lavAdgangskoder.js`. Login har ikke længere et navnefelt.
+- **Varekatalog** (FR-011b, data-model.md `vare`): ny tabel `vare` med ét varenavn pr. varenummer. Nye
+  filer: `business/vareService.js`, `persistence/vareRepository.js` og `presentation/vareController.js`
+  (`GET`/`PATCH /varer/{varenummer}` bag `kraeverButik`). Eksisterende databaser migreres med
+  `db/migrations/2026-12-08_varekatalog.sql`. Testen er `tests/integration/fr011b_varekatalog.test.js`.
+- **Feltregler og tekster** (FR-011a, FR-010b, FR-024): validering af navn, telefon, varenummer og
+  initialer, køn Junior og den nye standard-SMS.
+- **Nøgletal** (FR-026): top 5 varer i stedet for top 10 og statusfordeling som cirkeldiagram
+  (`frontend/public/js/grafer.js`).
+
 ## Ansvarsfordeling
 
 Opdateres løbende ud fra, hvem der pusher og prompter. "udfyldes" betyder, at det ikke er fordelt endnu.
@@ -205,38 +230,39 @@ Opdateres løbende ud fra, hvem der pusher og prompter. "udfyldes" betyder, at d
 |---|---|
 | Plan | Astrid |
 | Tasks + analyze | Nina |
+| Converge | Nina |
 
 ### Domæner
 
 | Domæne | Omfatter | Ansvarlig |
 |---|---|---|
-| Docker | `docker-compose.yml`, Dockerfiles, `.env.example` | udfyldes |
+| Docker | `docker-compose.yml`, Dockerfiles, `.env.example` | Nina |
 | Database | `db/schema.sql`, seeds | stro0001 |
-| Backend | presentation/business/persistence, jobs | udfyldes |
-| Swagger/OpenAPI | `backend/openapi.yaml`, `/api/docs`, validator | udfyldes |
-| Frontend | `frontend/` (HTML, CSS, JS) | udfyldes |
-| sms-simulator | `sms-simulator/`, smsGateway, SMS-tekster | udfyldes |
-| Test | Jest-opsætning, `tests/`, `db/seeds/test/` | udfyldes |
+| Backend | presentation/business/persistence, jobs | Nina |
+| Swagger/OpenAPI | `backend/openapi.yaml`, `/api/docs`, validator | Astrid |
+| Frontend | `frontend/` (HTML, CSS, JS) | stro0001 |
+| sms-simulator | `sms-simulator/`, smsGateway, SMS-tekster | Freja |
+| Test | Jest-opsætning, `tests/`, `db/seeds/test/` | Nina |
 
 ### User stories
 
 | Story | Prioritet | SP | Ansvarlig |
 |---|---|---|---|
-| US1 Log på som butik | P1 | 2 | udfyldes |
-| US2 Opret kundeseddel og send forespørgsel | P1 | 5 | udfyldes |
-| US3 Felter der passer til kategorien | P1 | 3 | udfyldes |
-| US4 Flere varer på samme kundeseddel | P2 | 2 | udfyldes |
-| US5 Besvar en forespørgsel | P1 | 3 | udfyldes |
-| US6 Varen eller forespørgslen er afgjort | P2 | 2 | udfyldes |
-| US7 Følg status på mine forespørgsler | P2 | 3 | udfyldes |
-| US8 Markér en vare som modtaget | P2 | 1 | udfyldes |
-| US9 Kunden får besked om afhentning | P2 | 5 | udfyldes |
-| US10 Besked om varer, der ikke kan skaffes | P2 | 3 | udfyldes |
-| US11 Automatisk udløb efter 5 dage | P2 | 3 | udfyldes |
-| US12 Log på som ledelse | P3 | 2 | udfyldes |
-| US13 Nøgletal for hele kæden | P3 | 5 | udfyldes |
-| US14 Nøgletal for en enkelt butik | P3 | 2 | udfyldes |
-| US16 Kundens persondata slettes efter brug | P3 | 2 | udfyldes |
+| US1 Log på som butik | P1 | 2 | Astrid (spor A) |
+| US2 Opret kundeseddel og send forespørgsel | P1 | 5 | Astrid (spor A) |
+| US3 Felter der passer til kategorien | P1 | 3 | Astrid (spor A) |
+| US4 Flere varer på samme kundeseddel | P2 | 2 | Astrid (spor A) |
+| US5 Besvar en forespørgsel | P1 | 3 | stro0001 (spor B) |
+| US6 Varen eller forespørgslen er afgjort | P2 | 2 | stro0001 (spor B) |
+| US7 Følg status på mine forespørgsler | P2 | 3 | stro0001 (spor B) |
+| US8 Markér en vare som modtaget | P2 | 1 | Freja (spor C) |
+| US9 Kunden får besked om afhentning | P2 | 5 | Freja (spor C) |
+| US10 Besked om varer, der ikke kan skaffes | P2 | 3 | Freja (spor C) |
+| US11 Automatisk udløb efter 5 dage | P2 | 3 | Freja (spor C) |
+| US12 Log på som ledelse | P3 | 2 | Nina (spor D) |
+| US13 Nøgletal for hele kæden | P3 | 5 | Nina (spor D) |
+| US14 Nøgletal for en enkelt butik | P3 | 2 | Nina (spor D) |
+| US16 Kundens persondata slettes efter brug | P3 | 2 | stro0001 (spor B) |
 
 ## Complexity Tracking
 

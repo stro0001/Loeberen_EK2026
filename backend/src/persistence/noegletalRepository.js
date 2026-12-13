@@ -67,7 +67,7 @@ async function butikkerSorteret(filter, kolonne) {
 const senderMest = (filter) => butikkerSorteret(filter, 'v.afsender_butik_id');
 const modtagerMest = (filter) => butikkerSorteret(filter, 'k.oprettende_butik_id');
 
-// Top 10 pr. varenummer og kategori (antal varelinjer)
+// Top 5 pr. varenummer og kategori (antal varelinjer)
 async function mestEfterspurgte(filter) {
   const p = periode(filter);
   const b = oprettetAf(filter);
