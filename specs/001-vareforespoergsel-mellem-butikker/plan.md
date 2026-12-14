@@ -27,8 +27,10 @@ adgangskode pr. butik og ledelse (scrypt-hash i `.env`) og server-side sessions,
   varekatalog med ét varenavn pr. stylenr (FR-011b).
 - Efter varesortiment 2026-12-14: varenummer hedder nu stylenr overalt, og det må have bogstaver,
   tal, - og / (FR-011a). Varekataloget har Løberens varesortiment som grundlag med låste navne, og
-  varenavnet giver forslag med stylenr (FR-011b). Constitution er opdateret til 3.0.0 (3.2 startdata).
 
+
+  varenavnet giver forslag med stylenr (FR-011b).
+  
 ## Technical Context
 
 **Language/Version**: JavaScript, Node.js 20 LTS (backend, frontend-server og sms-simulator). Ren
