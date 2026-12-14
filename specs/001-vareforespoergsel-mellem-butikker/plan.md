@@ -27,7 +27,7 @@ adgangskode pr. butik og ledelse (scrypt-hash i `.env`) og server-side sessions,
   varekatalog med ét varenavn pr. stylenr (FR-011b).
 - Efter varesortiment 2026-12-14: varenummer hedder nu stylenr overalt, og det må have bogstaver,
   tal, - og / (FR-011a). Varekataloget har Løberens varesortiment som grundlag med låste navne, og
-  varenavnet giver forslag med stylenr (FR-011b).
+  varenavnet giver forslag med stylenr (FR-011b). Constitution er opdateret til 3.0.0 (3.2 startdata).
 
 ## Technical Context
 
@@ -72,7 +72,7 @@ brugertekst og alle SMS'er er på dansk.
 | 2.1 | Spec Kit-rækkefølge | ✅ | Constitution → spec → clarify → **plan** → tasks |
 | 2.2 | Bagudrettet opdatering | ✅ | spec.md, research.md, data-model.md, quickstart.md og plan.md er opdateret med ændringerne fra 2026-12-07 og 2026-12-08 |
 | 3.1 | 3-lags, afhængigheder nedad | ✅ | frontend → `/api` → presentation → business → persistence → MySQL (R2, R3) |
-| 3.2 | MySQL er source of truth, systemet starter tomt, Google Sheet kun som forlæg | ✅ | Kun de 7 butikker seedes i `schema.sql`. Arket ligger i `Metoder/` (constitution 2.0.0) |
+| 3.2 | MySQL er source of truth, systemet starter med butikker og varesortiment, Google Sheet kun som forlæg | ✅ | De 7 butikker seedes i `schema.sql` og varesortimentet i `db/seeds/varesortiment.sql`. Arket ligger i `Metoder/` (constitution 3.0.0) |
 | 3.3 | REST/JSON + Swagger koblet på backend og i overensstemmelse med koden | ✅ | Contract-first `openapi.yaml`, `/api/docs`, validator (R6) |
 | 3.4 | Alt i Docker, `docker compose up`, `.env` ikke committet | ✅ | 4 services + `db-test`-profil, `.env.example` (R14) |
 | 3.5 | SMS via HTTP/JSON til egen sms-simulator, adresse og nøgle i `.env` | ✅ | [contracts/sms-simulator.md](./contracts/sms-simulator.md) (R10) |

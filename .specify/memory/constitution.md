@@ -38,9 +38,11 @@ Opstår der undervejs nye krav eller ændrede arkitekturbeslutninger, MUST de ti
 **3.2 Datagrundlag og datastrøm**
 
 - MySQL er primær database og systemets source of truth.
-- **Ingen import:** systemet starter tomt bortset fra de 7 butikker. Løberens nuværende Google Sheet
-  bruges kun som forlæg for felter og arbejdsgang og importeres ikke.
-- Alle oprettelser og opdateringer kommer fra brugernes indtastninger i frontend.
+- **Startdata:** systemet starter med de 7 butikker og Løberens varesortiment (stylenr og varenavn),
+  der er grundlaget for varekataloget. Der er ingen historiske kundesedler eller forespørgsler.
+- **Ingen import fra Google Sheet:** Løberens nuværende Google Sheet bruges kun som forlæg for felter
+  og arbejdsgang og importeres ikke.
+- Ud over startdata kommer alle oprettelser og opdateringer fra brugernes indtastninger i frontend.
 
 **3.3 API og dokumentation**
 
@@ -108,7 +110,11 @@ Alle funktionelle krav i `spec.md` MUST kunne føres tilbage til mindst én user
 - **Ny regel:** midterste tal op (1.0.0 → 1.1.0).
 - **Kun en præcisering:** sidste tal op (1.0.0 → 1.0.1).
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-07
+**Version**: 3.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-14
+
+**3.0.0 (2026-12-14)**: 3.2 ændret. Systemet starter ikke længere tomt: Løberens varesortiment
+(1584 stylenr med varenavn) indlæses som grundlag for varekataloget, så hvert stylenr har ét entydigt
+varenavn. Google Sheet importeres stadig ikke.
 
 **2.0.0 (2026-12-07)**: 3.2 ændret. Initial seeding fra Google Sheets er fjernet, så systemet starter
 tomt, og arket bruges kun som forlæg.
