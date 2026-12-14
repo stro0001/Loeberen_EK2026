@@ -67,19 +67,19 @@ async function butikkerSorteret(filter, kolonne) {
 const senderMest = (filter) => butikkerSorteret(filter, 'v.afsender_butik_id');
 const modtagerMest = (filter) => butikkerSorteret(filter, 'k.oprettende_butik_id');
 
-// Top 5 pr. varenummer og kategori (antal varelinjer)
+// Top 5 pr. stylenr og kategori (antal varelinjer)
 async function mestEfterspurgte(filter) {
   const p = periode(filter);
   const b = oprettetAf(filter);
   const raekker = await query(
-    // Pr. varenummer og kategori. Navnet hentes fra varekataloget, så det er ens overalt (FR-011b)
-    `SELECT va.varenummer, va.varenavn, v.kategori, COUNT(*) AS antal
+    // Pr. stylenr og kategori. Navnet hentes fra varekataloget, så det er ens overalt (FR-011b)
+    `SELECT va.stylenr, va.varenavn, v.kategori, COUNT(*) AS antal
      FROM varelinje v
-     JOIN vare va ON va.varenummer = v.varenummer
+     JOIN vare va ON va.stylenr = v.stylenr
      JOIN kundeseddel k ON k.id = v.kundeseddel_id
      WHERE 1 = 1${p.sql}${b.sql}
-     GROUP BY va.varenummer, va.varenavn, v.kategori
-     ORDER BY antal DESC, va.varenummer
+     GROUP BY va.stylenr, va.varenavn, v.kategori
+     ORDER BY antal DESC, va.stylenr
      LIMIT 5`,
     [...p.params, ...b.params]
   );

@@ -37,9 +37,9 @@ async function opret(bruger, data, nu) {
     });
 
     for (const varelinje of kundeseddel.varelinjer) {
-      // Varekataloget (FR-011b): et kendt varenummer beholder sit gemte navn, et nyt huskes
+      // Varekataloget (FR-011b): et kendt stylenr beholder sit gemte navn, et nyt huskes
       varelinje.varenavn = await vareRepository.sikr(conn, {
-        varenummer: varelinje.varenummer, varenavn: varelinje.varenavn, butikId: oprettendeButikId, tid: nu,
+        stylenr: varelinje.stylenr, varenavn: varelinje.varenavn, butikId: oprettendeButikId, tid: nu,
       });
       await varelinjeRepository.opret(conn, { ...varelinje, kundeseddelId }); // status = 'aaben' (standard)
     }

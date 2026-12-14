@@ -23,7 +23,7 @@ const ETIKETTER = {
   kundeTelefon: 'Kundens telefonnummer',
   varelinjer: 'Varer',
   kategori: 'Kategori',
-  varenummer: 'Varenummer',
+  stylenr: 'Stylenr',
   varenavn: 'Varenavn',
   antal: 'Antal',
   bemaerkning: 'Bemærkning',
@@ -37,7 +37,7 @@ const ETIKETTER = {
 };
 
 function oversaetValideringsfejl(e) {
-  // "/body/varelinjer/0/varenummer" -> "varelinjer[0].varenummer"
+  // "/body/varelinjer/0/stylenr" -> "varelinjer[0].stylenr"
   const dele = (e.path || '')
     .replace(/^[./]?(body|query|params|path)[./]?/, '')
     .split(/[./]/)

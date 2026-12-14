@@ -8,7 +8,8 @@ const KATEGORIER = ['loebesko', 'loebetoej', 'tilbehoer'];
 const KOEN = ['herre', 'dame', 'unisex', 'junior'];
 // Dansk nummer er standard: 8 cifre. Med + foran kan der bruges en landekode (fx +46...), i alt 8-15 cifre.
 const TELEFON = /^(\d{8}|\+\d{8,15})$/;
-const KUN_TAL = /^\d+$/;
+// FR-011a: stylenr har store bogstaver, tal, - og / (som i Løberens varesortiment, fx 1142-M10802HR)
+const STYLENR = /^[A-Z0-9/-]+$/;
 const KUN_BOGSTAVER = /^\p{L}+$/u;
 const HAR_TAL = /\d/;
 
@@ -19,12 +20,14 @@ for (let n = 4; n <= 15; n += 0.5) STOERRELSER_LOEBESKO.push(`US ${String(n).rep
 
 const tekst = (vaerdi) => (typeof vaerdi === 'string' ? vaerdi.trim() : '');
 const valgfriTekst = (vaerdi) => tekst(vaerdi) || null;
+// Stylenr gemmes altid med store bogstaver, så 1142-m10802hr og 1142-M10802HR er samme vare
+const rydStylenr = (vaerdi) => tekst(vaerdi).toUpperCase();
 
 // Rydder op i input (trim, tomme valgfrie felter = null, antal = 1 som standard)
 function normaliserVarelinje(v = {}) {
   return {
     kategori: tekst(v.kategori),
-    varenummer: tekst(v.varenummer),
+    stylenr: rydStylenr(v.stylenr),
     varenavn: tekst(v.varenavn).replace(/\s+/g, ' '), // ét mellemrum mellem ordene
     antal: v.antal === undefined || v.antal === null || v.antal === '' ? 1 : Number(v.antal),
     bemaerkning: valgfriTekst(v.bemaerkning),
@@ -74,8 +77,8 @@ function validerVarelinje(v, i, antalVarer, felter) {
   const fejl = (navn, besked) => felter.push({ felt: `varelinjer[${i}].${navn}`, besked: prefiks + besked });
 
   if (!KATEGORIER.includes(v.kategori)) fejl('kategori', 'Vælg en kategori');
-  if (!v.varenummer) fejl('varenummer', 'Varenummer skal udfyldes');
-  else if (!KUN_TAL.test(v.varenummer)) fejl('varenummer', 'Varenummer må kun indeholde tal');
+  if (!v.stylenr) fejl('stylenr', 'Stylenr skal udfyldes');
+  else if (!STYLENR.test(v.stylenr)) fejl('stylenr', 'Stylenr må kun indeholde bogstaver, tal, - og /');
   if (!v.varenavn) fejl('varenavn', 'Varenavn skal udfyldes');
   if (!Number.isInteger(v.antal) || v.antal < 1) fejl('antal', 'Antal skal være et helt tal på mindst 1');
   validerKategoriFelter(v, fejl);
@@ -111,4 +114,4 @@ function validerKundeseddel(data) {
   return k;
 }
 
-module.exports = { validerKundeseddel, KATEGORIER, KOEN, STOERRELSER_LOEBETOEJ, STOERRELSER_LOEBESKO };
+module.exports = { validerKundeseddel, rydStylenr, KATEGORIER, KOEN, STOERRELSER_LOEBETOEJ, STOERRELSER_LOEBESKO };

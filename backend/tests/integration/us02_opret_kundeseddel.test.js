@@ -9,7 +9,7 @@ const gyldig = () => ({
   kundeNavn: 'Mette Jensen',
   kundeTelefon: '12345678',
   varelinjer: [
-    { kategori: 'loebesko', varenummer: '1012345', varenavn: 'Pegasus 41', antal: 2, stoerrelse: 'US 9', koen: 'herre' },
+    { kategori: 'loebesko', stylenr: '1012345', varenavn: 'Pegasus 41', antal: 2, stoerrelse: 'US 9', koen: 'herre' },
   ],
 });
 
@@ -57,14 +57,14 @@ describe('US2: Opret kundeseddel og send forespørgsel', () => {
   });
 
   test.each([
-    ['varenummer', (d) => delete d.varelinjer[0].varenummer, 'varelinjer[0].varenummer'],
+    ['stylenr', (d) => delete d.varelinjer[0].stylenr, 'varelinjer[0].stylenr'],
     ['varenavn', (d) => delete d.varelinjer[0].varenavn, 'varelinjer[0].varenavn'],
     ['kategori', (d) => delete d.varelinjer[0].kategori, 'varelinjer[0].kategori'],
     ['initialer', (d) => delete d.initialer, 'initialer'],
     ['kundens navn', (d) => delete d.kundeNavn, 'kundeNavn'],
     ['telefonnummer', (d) => delete d.kundeTelefon, 'kundeTelefon'],
     ['initialer (kun mellemrum)', (d) => (d.initialer = '   '), 'initialer'],
-    ['varenummer (kun mellemrum)', (d) => (d.varelinjer[0].varenummer = '  '), 'varelinjer[0].varenummer'],
+    ['stylenr (kun mellemrum)', (d) => (d.varelinjer[0].stylenr = '  '), 'varelinjer[0].stylenr'],
     ['gyldigt telefonnummer', (d) => (d.kundeTelefon = '1234'), 'kundeTelefon'],
   ])('accept 3: afvises uden %s, og der sendes ingen forespørgsel', async (_, aendring, felt) => {
     const data = gyldig();
@@ -88,18 +88,18 @@ describe('US2: Opret kundeseddel og send forespørgsel', () => {
         'kundeNavn',
         'kundeTelefon',
         'varelinjer[0].kategori',
-        'varelinjer[0].varenummer',
+        'varelinjer[0].stylenr',
         'varelinjer[0].varenavn',
       ])
     );
   });
 
-  test('SC-006: alle kundesedler uden varenummer eller initialer afvises', async () => {
-    const udenVarenummer = gyldig();
-    delete udenVarenummer.varelinjer[0].varenummer;
+  test('SC-006: alle kundesedler uden stylenr eller initialer afvises', async () => {
+    const udenStylenr = gyldig();
+    delete udenStylenr.varelinjer[0].stylenr;
     const udenInitialer = gyldig();
     delete udenInitialer.initialer;
-    for (const data of [udenVarenummer, udenInitialer]) {
+    for (const data of [udenStylenr, udenInitialer]) {
       expect((await roskilde.post('/api/kundesedler').send(data)).status).toBe(400);
     }
   });

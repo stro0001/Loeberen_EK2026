@@ -10,7 +10,7 @@ const kundeseddel = (vare) => ({
   initialer: 'MJ',
   kundeNavn: 'Mette',
   kundeTelefon: '12345678',
-  varelinjer: [{ varenummer: '1', varenavn: 'Vare', ...vare }],
+  varelinjer: [{ stylenr: '1', varenavn: 'Vare', ...vare }],
 });
 
 // Returnerer feltnavnene, der fejler (tom liste = gyldig)
@@ -76,9 +76,18 @@ describe('US3: Felter der passer til varens kategori', () => {
   });
 
   // Inputregler fra frontend-redesignet: de gælder også, hvis nogen kalder API'et direkte
-  test('varenummer må kun indeholde tal', () => {
-    expect(fejlFelter({ kategori: 'tilbehoer', varenummer: '1WE1024' })).toEqual(['varenummer']);
-    expect(fejlFelter({ kategori: 'tilbehoer', varenummer: '4471023' })).toEqual([]);
+  test('stylenr må indeholde bogstaver, tal, - og / (FR-011a)', () => {
+    for (const ok of ['4471023', '1142-M10802HR', '9999-MINDEPARK/STADI', '1142-m10802hr']) {
+      expect(fejlFelter({ kategori: 'tilbehoer', stylenr: ok })).toEqual([]);
+    }
+    for (const forkert of ['1142 M108', '1142_M108', 'ÆØÅ-1', '1142.M108']) {
+      expect(fejlFelter({ kategori: 'tilbehoer', stylenr: forkert })).toEqual(['stylenr']);
+    }
+  });
+
+  test('stylenr gemmes med store bogstaver', () => {
+    const k = validerKundeseddel(kundeseddel({ kategori: 'tilbehoer', stylenr: ' 1142-m10802hr ' }));
+    expect(k.varelinjer[0].stylenr).toBe('1142-M10802HR');
   });
 });
 

@@ -8,12 +8,12 @@ INSERT INTO kundeseddel (id, oprettende_butik_id, initialer, kunde_navn, kunde_t
   (2, 4, 'MJ', 'Kunde 2', '22222222', '2026-11-20 10:00:00', '2026-11-25 10:00:00'),
   (3, 5, 'AB', 'Kunde 3', '33333333', '2026-12-01 10:00:00', '2026-12-06 10:00:00'),
   (4, 1, 'CD', 'Kunde 4', '44444444', '2026-12-05 10:00:00', '2026-12-10 10:00:00');
--- Varekatalog (FR-011b): ét navn pr. varenummer
-INSERT INTO vare (varenummer, varenavn, oprettet) VALUES
+-- Varekatalog (FR-011b): ét navn pr. stylenr
+INSERT INTO vare (stylenr, varenavn, oprettet) VALUES
   ('P41', 'Pegasus 41', '2026-12-01 08:00:00'),
   ('S1', 'Sokker', '2026-12-01 08:00:00'),
   ('T1', 'Løbetrøje', '2026-12-01 08:00:00');
-INSERT INTO varelinje (id, kundeseddel_id, kategori, varenummer, antal, stoerrelse, koen, note, status, afsender_butik_id) VALUES
+INSERT INTO varelinje (id, kundeseddel_id, kategori, stylenr, antal, stoerrelse, koen, note, status, afsender_butik_id) VALUES
   (1, 1, 'loebesko', 'P41', 1, 'US 9', 'herre', NULL, 'modtaget', 7),
   (2, 2, 'loebesko', 'P41', 1, 'US 8', 'dame', NULL, 'afventer_modtagelse', 5),
   (3, 2, 'tilbehoer', 'S1', 1, NULL, NULL, 'one size', 'ikke_tilgaengelig', NULL),

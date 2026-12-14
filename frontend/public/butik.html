@@ -169,21 +169,23 @@
             </div>
           </div>
           <div class="raekke raekke--2-1">
-            <!-- Varenummer først: er nummeret brugt før, udfyldes navnet fra varekataloget (FR-011b) -->
-            <div class="felt" data-navn="varenummer">
-              <label>Varenummer <span class="krav">*</span></label>
-              <input data-noegle="varenummer" maxlength="50" autocomplete="off" placeholder="Fx 4471023"
-                inputmode="numeric" pattern="[0-9]*">
-            </div>
+            <!-- Varenavn først: skrives navnet, foreslås varer med stylenr. Kendes stylenummeret, udfyldes navnet (FR-011b) -->
             <div class="felt" data-navn="varenavn">
               <label>Varenavn <span class="krav">*</span></label>
               <div class="varenavn-felt">
-                <input data-noegle="varenavn" maxlength="150" autocomplete="off" placeholder="Fx Nike Pegasus 41">
+                <input data-noegle="varenavn" maxlength="150" autocomplete="off" placeholder="Skriv navn eller vælg fra listen"
+                  role="combobox" aria-autocomplete="list" aria-expanded="false">
                 <button type="button" class="knap knap--kant knap--lille" data-ret-navn hidden>Ret navn</button>
                 <button type="button" class="knap knap--roed knap--lille" data-gem-navn hidden>Gem</button>
                 <button type="button" class="knap knap--kant knap--lille" data-fortryd-navn hidden>Fortryd</button>
+                <ul class="vareforslag" data-vareforslag role="listbox" hidden></ul>
               </div>
               <div class="hjaelp" data-varestatus aria-live="polite"></div>
+            </div>
+            <div class="felt" data-navn="stylenr">
+              <label>Stylenr <span class="krav">*</span></label>
+              <input data-noegle="stylenr" maxlength="50" autocomplete="off" placeholder="Fx 1142-M10802HR"
+                autocapitalize="characters" spellcheck="false">
             </div>
             <div class="felt" data-navn="antal">
               <label>Antal</label>
@@ -208,7 +210,7 @@
       <div class="vaerktoejer">
         <div class="chips" id="udgaaendeFiltre"></div>
         <label class="soeg"><span class="sr" hidden>Søg</span><span data-ikon="soeg"></span>
-          <input type="search" id="udgaaendeSoeg" placeholder="Søg på vare, varenr. eller kunde"></label>
+          <input type="search" id="udgaaendeSoeg" placeholder="Søg på vare, stylenr eller kunde"></label>
       </div>
       <div class="kortliste" id="udgaaendeListe"></div>
     </section>

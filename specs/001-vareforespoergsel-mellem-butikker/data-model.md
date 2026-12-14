@@ -11,7 +11,7 @@ Datalaget er MySQL 8 (source of truth, constitution 3.2). Tabel- og kolonnenavne
 butik 1───* kundeseddel 1───* varelinje 1───* svar *───1 butik
   │               │                │
   │               │                ├── afsender_butik_id ──► butik
-  │               │                └── varenummer *───1 vare (ét navn pr. varenummer)
+  │               │                └── stylenr *───1 vare (ét navn pr. stylenr)
   │               └───* sms_besked
   └───* notifikation ──► kundeseddel / varelinje
 
@@ -50,23 +50,31 @@ Seedes ved første opstart (7 rækker, FR-001). Kan ikke oprettes via systemet.
 | anonymiseret | DATETIME NULL | Sættes af anonymiseringsjobbet |
 
 ### vare
-Varekatalog (FR-011b): ét varenummer har ét varenavn. Navnet huskes første gang nummeret bruges,
-når kundesedlen sendes, og kan rettes af alle butikker. Rettelsen slår igennem alle steder, fordi
-varelinjen kun gemmer varenummeret. Kategorien hører ikke til varenummeret og ligger på varelinjen.
+Varekatalog (FR-011b): ét stylenr har ét varenavn. Grundlaget er Løberens varesortiment
+(`db/seeds/varesortiment.sql`, 1584 varer, `fra_sortiment = 1`), hvor navnet er låst. Et nyt stylenr
+huskes første gang, det bruges, når kundesedlen sendes, og dets navn kan rettes af alle butikker.
+Rettelsen slår igennem alle steder, fordi varelinjen kun gemmer stylenummeret. Kategorien hører ikke
+til stylenummeret og ligger på varelinjen.
 
 | Kolonne | Type | Regler |
 |---|---|---|
-| varenummer | VARCHAR(50) PK | Kun tal (FR-011a) |
+| stylenr | VARCHAR(50) PK | Bogstaver, tal, - og /. Gemmes med store bogstaver (FR-011a) |
 | varenavn | VARCHAR(150) NOT NULL | Mellemrum før/efter og dobbelte mellemrum fjernes |
-| oprettet_af_butik_id | INT FK → butik NULL | Butikken, der brugte nummeret første gang |
+| fra_sortiment | BOOLEAN NOT NULL DEFAULT 0 | 1 = fra Løberens varesortiment. Navnet kan ikke rettes |
+| oprettet_af_butik_id | INT FK → butik NULL | Butikken, der brugte nummeret første gang (NULL for varesortimentet) |
 | oprettet | DATETIME NOT NULL | |
 | rettet_af_butik_id | INT FK → butik NULL | Butikken, der senest rettede navnet |
 | rettet | DATETIME NULL | Tidspunkt for seneste rettelse |
 
-- Findes varenummeret, når en kundeseddel oprettes, beholdes det gemte navn (`INSERT ... ON DUPLICATE KEY`).
+- Findes stylenummeret, når en kundeseddel oprettes, beholdes det gemte navn (`INSERT ... ON DUPLICATE KEY`).
   Skriver to butikker samme nye nummer samtidig, vinder den første.
+- Søgning på varenavn eller stylenr (`GET /varer?soeg=`) giver op til 20 forslag. Navne, der starter
+  med søgningen, kommer først.
 - Databaser oprettet før 2026-12-08 migreres med `db/migrations/2026-12-08_varekatalog.sql`. Hvert
   varenummer får det navn, der oftest er skrevet.
+- Databaser oprettet før 2026-12-14 migreres med `db/migrations/2026-12-14_stylenr_varesortiment.sql`
+  efterfulgt af `db/seeds/varesortiment.sql`. Migreringen sletter alle kundesedler og varer,
+  omdøber `varenummer` til `stylenr` og tilføjer `fra_sortiment`.
 
 ### varelinje
 | Kolonne | Type | Regler |
@@ -74,7 +82,7 @@ varelinjen kun gemmer varenummeret. Kategorien hører ikke til varenummeret og l
 | id | INT PK | |
 | kundeseddel_id | INT FK → kundeseddel NOT NULL | |
 | kategori | ENUM('loebesko','loebetoej','tilbehoer') NOT NULL | Vælges først (FR-006) |
-| varenummer | VARCHAR(50) FK → vare NOT NULL | Påkrævet (FR-007). Kun tal (FR-011a). Varenavnet hentes fra `vare` (FR-010a, FR-011b) |
+| stylenr | VARCHAR(50) FK → vare NOT NULL | Påkrævet (FR-007). Bogstaver, tal, - og /, store bogstaver (FR-011a). Varenavnet hentes fra `vare` (FR-010a, FR-011b) |
 | antal | SMALLINT NOT NULL DEFAULT 1 | ≥ 1 |
 | bemaerkning | VARCHAR(500) NULL | Valgfri (fx link til loeberen.dk) |
 | stoerrelse | VARCHAR(10) NULL | Løbetøj: `XS,S,M,L,XL` (FR-008). Løbesko: `US 4`–`US 15` i halve numre (FR-009). Tilbehør: NULL |
@@ -86,7 +94,7 @@ varelinjen kun gemmer varenummeret. Kategorien hører ikke til varenummeret og l
 | status_aendret | DATETIME NULL | Tidspunkt for seneste statusskift (bruges i nøgletal) |
 
 **Valideringsregler for nye varelinjer** (i `business/varelinjeValidering.js`, FR-011):
-- `kategori`, `varenummer` og `varenavn` er påkrævet (navnet gemmes i `vare`, ikke på varelinjen). `antal` er som standard 1 og skal være ≥ 1.
+- `kategori`, `stylenr` og `varenavn` er påkrævet (navnet gemmes i `vare`, ikke på varelinjen). `antal` er som standard 1 og skal være ≥ 1.
 - Løbesko/løbetøj: `stoerrelse` (fra den rigtige liste) og `koen` er påkrævet. `note` skal være tom.
 - Tilbehør: `stoerrelse`, `koen` og `farve` skal være tomme.
 - En kundeseddel skal have mindst én varelinje.

@@ -3,17 +3,17 @@ const { query } = require('./db');
 const { tilCamel, tilCamelListe } = require('./mapning');
 
 // Varenavnet ligger kun i varekataloget (tabellen vare) og hentes altid derfra (FR-011b)
-const MED_NAVN = 'SELECT v.*, va.varenavn FROM varelinje v JOIN vare va ON va.varenummer = v.varenummer';
+const MED_NAVN = 'SELECT v.*, va.varenavn FROM varelinje v JOIN vare va ON va.stylenr = v.stylenr';
 
 async function opret(conn, data) {
   const resultat = await query(
     `INSERT INTO varelinje
-       (kundeseddel_id, kategori, varenummer, antal, bemaerkning, stoerrelse, koen, farve, note)
+       (kundeseddel_id, kategori, stylenr, antal, bemaerkning, stoerrelse, koen, farve, note)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       data.kundeseddelId,
       data.kategori,
-      data.varenummer,
+      data.stylenr,
       data.antal ?? 1,
       data.bemaerkning ?? null,
       data.stoerrelse ?? null,
@@ -88,7 +88,7 @@ async function hentForespoergslerTilButik(butikId) {
               k.oprettende_butik_id, k.initialer, k.oprettet, k.frist,
               s.svar AS eget_svar, s.kommentar AS egen_kommentar, s.tidspunkt AS eget_svar_tidspunkt
        FROM varelinje v
-       JOIN vare va ON va.varenummer = v.varenummer
+       JOIN vare va ON va.stylenr = v.stylenr
        JOIN kundeseddel k ON k.id = v.kundeseddel_id
        LEFT JOIN svar s ON s.varelinje_id = v.id AND s.butik_id = ?
        WHERE v.status = 'aaben' AND k.oprettende_butik_id <> ?

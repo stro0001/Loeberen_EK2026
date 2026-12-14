@@ -29,9 +29,9 @@ describe('US13: Nøgletal for hele kæden', () => {
       ['RO', 2], ['VE', 1], ['KBH', 0], ['LY', 0], ['HILL', 0], ['AAL', 0], ['AAR', 0],
     ]);
     expect(n.mestEfterspurgte).toEqual([
-      { varenummer: 'P41', varenavn: 'Pegasus 41', kategori: 'loebesko', antal: 3 },
-      { varenummer: 'T1', varenavn: 'Løbetrøje', kategori: 'loebetoej', antal: 2 },
-      { varenummer: 'S1', varenavn: 'Sokker', kategori: 'tilbehoer', antal: 1 },
+      { stylenr: 'P41', varenavn: 'Pegasus 41', kategori: 'loebesko', antal: 3 },
+      { stylenr: 'T1', varenavn: 'Løbetrøje', kategori: 'loebetoej', antal: 2 },
+      { stylenr: 'S1', varenavn: 'Sokker', kategori: 'tilbehoer', antal: 1 },
     ]);
     expect(n.statusFordeling).toEqual({
       aaben: 1, afventer_modtagelse: 1, modtaget: 2, ikke_tilgaengelig: 1, udloebet: 1,
