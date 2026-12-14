@@ -31,7 +31,16 @@ Er jeres database oprettet før 2026-12-08, skal varekataloget migreres én gang
 docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < db/migrations/2026-12-08_varekatalog.sql
 ```
 
-**Forventet**: Alle 4 containere kører. Databasen indeholder kun de 7 butikker (ingen import, research R8).
+Er jeres database oprettet før 2026-12-14, skal den have stylenr og Løberens varesortiment én gang
+(FR-011a, FR-011b). **Det sletter alle kundesedler og varer** (butikkerne bliver):
+
+```bash
+cat db/migrations/2026-12-14_stylenr_varesortiment.sql db/seeds/varesortiment.sql | \
+  docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+```
+
+**Forventet**: Alle 4 containere kører. Databasen indeholder de 7 butikker og Løberens varesortiment
+(1584 stylenr, FR-011b). Der er ingen historiske kundesedler (research R8).
 
 ## Afprøvning (følger prioriteterne)
 
@@ -40,9 +49,15 @@ docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYS
    anden butiks adgangskode: login skal afvises.
 2. Opret en kundeseddel med en løbesko (kategori først, så størrelse fra US-listen og køn).
    Skift kategori til tilbehør, og tjek at størrelse, køn og farve forsvinder og nulstilles.
-3. Gem uden varenummer: kundesedlen skal afvises med en besked om, hvad der mangler.
-3a. Opret endnu en kundeseddel med samme varenummer: varenavnet udfyldes og låses automatisk.
-    Tryk **Ret navn**, ret det, og gem. Den første kundeseddel viser nu også det rettede navn (FR-011b).
+3. Gem uden stylenr: kundesedlen skal afvises med en besked om, hvad der mangler.
+3a. Skriv "infinion" i varenavn (feltet før stylenr): der vises forslag med navn og stylenr. Vælg ét,
+    og stylenummeret udfyldes. Der er ingen **Ret navn**-knap, fordi navnet kommer fra varesortimentet.
+3b. Slet et ord i varenavnet: stylenummeret ryddes, og der vises nye forslag (FR-011b).
+    Skriv i stedet stylenr `1142-m10802hr` med små bogstaver: det bliver til store, og varenavnet
+    "New Balance Infinion 1080 v15" udfyldes.
+3c. Opret en kundeseddel med et nyt stylenr, fx `TEST-1`, og et navn. Opret endnu en med samme stylenr:
+    varenavnet udfyldes og låses. Tryk **Ret navn**, ret det, og gem. Den første kundeseddel viser nu
+    også det rettede navn (FR-011b).
 4. Log på som **Aarhus** i et andet browservindue (eller privat vindue). Notifikationen skal vises
    inden for 1 minut. Svar **ja** med kommentaren "Sendes i morgen".
 5. Log på som **Vejle**: varen er forsvundet fra *Indgående forespørgsler*, fordi Aarhus allerede sender

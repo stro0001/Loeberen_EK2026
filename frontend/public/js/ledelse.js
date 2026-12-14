@@ -74,7 +74,7 @@ function vis(n) {
   lodretSoejlediagram(document.getElementById('grafEfterspurgte'),
     n.mestEfterspurgte.map((v) => ({
       etiket: v.varenavn,
-      undertekst: `Varenr. ${v.varenummer}\n${KATEGORI_TEKST[v.kategori]}`,
+      undertekst: `Stylenr. ${v.stylenr}\n${KATEGORI_TEKST[v.kategori]}`,
       vaerdi: v.antal,
     })),
     { enhed: 'ønsker', tomTekst: 'Ingen varer i perioden.' });
@@ -93,7 +93,7 @@ function vis(n) {
   document.getElementById('mestEfterspurgte').replaceChildren(
     ...(n.mestEfterspurgte.length
       ? n.mestEfterspurgte.map((v, i) =>
-          raekke([i + 1, v.varenavn, v.varenummer || '–', KATEGORI_TEKST[v.kategori], tal(v.antal)]))
+          raekke([i + 1, v.varenavn, v.stylenr || '–', KATEGORI_TEKST[v.kategori], tal(v.antal)]))
       : [tomRaekke(5, 'Ingen varer i perioden.')])
   );
 }

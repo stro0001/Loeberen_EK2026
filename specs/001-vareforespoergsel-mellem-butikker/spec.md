@@ -43,6 +43,16 @@
 - Q: Hvordan vises mest efterspurgte varer og statusfordelingen hos ledelsen? → A: Top 5 i stedet for top 10, opgjort pr. varenummer og kategori uden varenavn, da varenavnet skrives forskelligt fra butik til butik (store og små bogstaver mv.). Statusfordelingen vises som cirkeldiagram over de afsluttede forløb: modtaget, udløbet og ikke tilgængelig. Ændret samme dag: varenavnet vises igen, da varekataloget (FR-011b) sikrer ét navn pr. varenummer.
 - Q: Skal et varenummer altid have samme varenavn? → A: Ja. Første gang et varenummer bruges, skriver medarbejderen navnet, og det huskes, når kundesedlen sendes. Derefter slås nummeret op, mens det skrives, og navnet udfyldes og låses automatisk. Alle butikker må rette et forkert navn. Rettelsen gælder alle steder (også gamle kundesedler og nøgletal) og gemmes med butik og tidspunkt. Kategorien hører ikke til varenummeret. Skriver to butikker samme nye nummer samtidig, vinder den, der sender først.
 
+### Session 2026-12-14 (varesortiment)
+
+- Q: Hvad skal varenummeret hedde? → A: Stylenr, som i Løberens varesortiment. Det omdøbes overalt: skærm, API, database, kode og tests.
+- Q: Hvilke tegn må et stylenr have? → A: Bogstaver, tal, - og / (fx 1142-M10802HR og 9999-MINDEPARK/STADI). Det gemmes med store bogstaver, så små bogstaver giver samme vare. Erstatter "Varenummer er kun tal" fra 2026-12-08.
+- Q: Hvad er grundlaget for varekataloget? → A: Løberens varesortiment (1584 stylenr med varenavn, `Metoder/løberen-varesortiment.txt`). Det indlæses i databasen, så navnet kommer op af sig selv, når et stylenr skrives. De varenumre, gruppen selv havde skrevet ind under test, og alt andet testdata slettes.
+- Q: Kan man gå fra varenavn til stylenr? → A: Ja. Mens varenavnet skrives, vises op til 20 forslag med navn og stylenr. Samme navn kan have flere stylenr (fx én pr. farve), så medarbejderen vælger det rigtige, og så udfyldes stylenr.
+- Q: Må et stylenr, der ikke er i varesortimentet, stadig bruges? → A: Ja. Det gemmes med det indtastede navn, som før. Varesortimentet er kun grundlaget.
+- Q: Må butikkerne rette navne fra varesortimentet? → A: Nej, de er låst. Kun navne på stylenr, som butikkerne selv har oprettet, kan rettes.
+- Q: Kan man ændre i varenavnet, når en vare er valgt (fx hvis man valgte den forkerte)? → A: Ja. Navnet er ikke låst i feltet, men ændres det, ryddes stylenummeret, og der vises nye forslag. Så kan et stylenr aldrig sendes med et forkert navn. Varenavn står før stylenr på kundesedlen.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Alle user stories følger CCC og INVEST (constitution afsnit 5). Hver story har en **Card**-sætning,
@@ -90,7 +100,7 @@ kontrollér at systemet viser den rigtige butik, og at ledelsens nøgletal ikke 
 de andre butikker automatisk bliver spurgt, om de kan sende den.
 
 Medarbejderen angiver kundens navn og telefonnummer, sine initialer og en vare. For varen vælges
-først kategori (løbesko, løbetøj eller tilbehør), og derefter angives varenummer, varenavn, antal og
+først kategori (løbesko, løbetøj eller tilbehør), og derefter angives stylenr, varenavn, antal og
 eventuelt en bemærkning. Når kundesedlen gemmes, oprettes en forespørgsel til alle andre butikker.
 
 **Why this priority**: Uden kundesedler og forespørgsler findes der ingen data at svare på, ingen
@@ -105,11 +115,11 @@ oprettende.
 **Acceptance Scenarios**:
 
 1. **Given** en medarbejder er logget på som Roskilde, **When** de opretter en kundeseddel med
-   kundens navn og telefonnummer, deres initialer og én vare med kategori, varenummer, varenavn og
+   kundens navn og telefonnummer, deres initialer og én vare med kategori, stylenr, varenavn og
    antal, **Then** gemmes kundesedlen, og en forespørgsel med notifikation vises hos Lyngby,
    Hillerød, København, Aarhus, Vejle og Aalborg, men ikke hos Roskilde.
 2. **Given** medarbejderen ikke angiver antal, **When** kundesedlen gemmes, **Then** er antallet 1.
-3. **Given** en vare mangler varenummer, varenavn eller kategori, eller kundesedlen mangler
+3. **Given** en vare mangler stylenr, varenavn eller kategori, eller kundesedlen mangler
    initialer, kundenavn eller telefonnummer, **When** medarbejderen forsøger at gemme, **Then**
    afvises kundesedlen med en tydelig besked om, hvad der mangler, og der sendes ingen forespørgsel.
 4. **Given** en kundeseddel er gemt, **When** man ser på den, **Then** fremgår den oprettende butik,
@@ -143,12 +153,17 @@ og at kun gyldige størrelser kan vælges.
    køn eller farve, men en fri note (fx farve eller "one size").
 5. **Given** en størrelse er valgt, **When** medarbejderen skifter kategori, **Then** nulstilles de
    kategori-specifikke felter.
-6. **Given** varenummeret er brugt før, **When** medarbejderen skriver det, **Then** udfyldes
-   varenavnet automatisk og kan ikke skrives anderledes. Er nummeret nyt, skriver medarbejderen
-   navnet, og det huskes, når kundesedlen sendes (FR-011b).
-7. **Given** et varenavn er forkert, **When** en vilkårlig butik retter det, **Then** vises det rettede
-   navn alle steder, varenummeret bruges, også på gamle kundesedler, og det gemmes, hvilken butik
-   der rettede og hvornår (FR-011b).
+6. **Given** stylenummeret findes i varekataloget (fx fra Løberens varesortiment), **When** medarbejderen
+   skriver det, også med små bogstaver, **Then** udfyldes varenavnet automatisk. Ændrer medarbejderen
+   bagefter navnet, ryddes stylenummeret, så et stylenr aldrig sendes med et forkert navn. Er nummeret nyt, skriver medarbejderen navnet, og det huskes, når kundesedlen sendes (FR-011b).
+7. **Given** et varenavn er forkert på et stylenr, som en butik selv har oprettet, **When** en vilkårlig
+   butik retter det, **Then** vises det rettede navn alle steder, stylenummeret bruges, også på gamle
+   kundesedler, og det gemmes, hvilken butik der rettede og hvornår (FR-011b).
+8. **Given** varenavnet kommer fra Løberens varesortiment, **When** en butik prøver at rette det,
+   **Then** afvises rettelsen, og navnet er uændret (FR-011b).
+9. **Given** medarbejderen skriver mindst 2 tegn af et varenavn, **When** der er varer i kataloget,
+   der passer, **Then** vises op til 20 forslag med navn og stylenr, og et valg udfylder stylenummeret
+   (FR-011b).
 
 ---
 
@@ -392,7 +407,7 @@ tallene stemmer med de kendte data.
 
 1. **Given** en leder er logget på, **When** de åbner nøgletallene, **Then** ser de antal
    forespørgsler, antal forsendelser, alle 7 butikker sorteret efter antal sendte varer, alle 7
-   butikker sorteret efter antal modtagne varer, de 5 mest efterspurgte varer (pr. varenummer og
+   butikker sorteret efter antal modtagne varer, de 5 mest efterspurgte varer (pr. stylenr og
    kategori), fordelingen på status og den gennemsnitlige tid fra oprettelse til ja-svar.
 2. **Given** en leder vælger en periode, **When** tallene vises, **Then** dækker de kun forespørgsler
    i den valgte periode.
@@ -473,7 +488,7 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - **FR-004**: Medarbejdere MUST kunne oprette en kundeseddel med kundens navn og telefonnummer samt én eller flere ønskede varer.
 - **FR-005**: Medarbejderens initialer MUST være påkrævet på hver kundeseddel.
 - **FR-006**: For hver vare MUST kategorien vælges først blandt: løbesko, løbetøj og tilbehør.
-- **FR-007**: Varenummer MUST være påkrævet for hver vare.
+- **FR-007**: Stylenr MUST være påkrævet for hver vare.
 - **FR-008**: Løbetøj MUST have en størrelse valgt fra en fast liste med XS, S, M, L og XL.
 - **FR-009**: Løbesko MUST have en US-størrelse valgt fra en fast liste med US-skostørrelser.
 - **FR-010**: Tilbehør MUST have et fritekstfelt til en note (fx farve eller "one size") i stedet for størrelse, køn og farve.
@@ -481,8 +496,8 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - **FR-010b**: Løbesko og løbetøj MUST have køn valgt blandt Herre, Dame, Unisex og Junior og MAY have en valgfri farve.
 - **FR-010c**: Formularen MUST kun vise de felter, der hører til den valgte kategori.
 - **FR-011**: Systemet MUST afvise en kundeseddel, der mangler påkrævede felter, og vise hvad der mangler.
-- **FR-011a**: Systemet MUST afvise et kundenavn med tal, et telefonnummer der ikke er 8 cifre eller + og landekode efterfulgt af nummeret (i alt 8–15 cifre), et varenummer med andet end tal og initialer med andet end bogstaver. Initialer MUST gemmes med store bogstaver.
-- **FR-011b**: Systemet MUST have ét varenavn pr. varenummer (varekatalog). Er varenummeret brugt før, MUST navnet udfyldes automatisk og ikke kunne skrives anderledes på kundesedlen. Et nyt varenummer MUST gemmes med det indtastede navn, når kundesedlen sendes. Alle butikker MUST kunne rette et varenavn, rettelsen MUST gælde alle steder, varenummeret bruges, og systemet MUST gemme, hvilken butik der rettede og hvornår. Kategorien MUST NOT være bundet til varenummeret.
+- **FR-011a**: Systemet MUST afvise et kundenavn med tal, et telefonnummer der ikke er 8 cifre eller + og landekode efterfulgt af nummeret (i alt 8–15 cifre), et stylenr med andet end bogstaver, tal, - og / og initialer med andet end bogstaver. Stylenr og initialer MUST gemmes med store bogstaver.
+- **FR-011b**: Systemet MUST have ét varenavn pr. stylenr (varekatalog). Grundlaget MUST være Løberens varesortiment, og navne derfra MUST NOT kunne rettes. Findes stylenummeret i kataloget, MUST navnet udfyldes automatisk. Ændres navnet bagefter på kundesedlen, MUST stylenummeret ryddes, så et stylenr aldrig sendes med et andet navn end katalogets. Mens varenavnet skrives, MUST systemet foreslå op til 20 varer med navn og stylenr, og et valg MUST udfylde stylenummeret. Et nyt stylenr MUST gemmes med det indtastede navn, når kundesedlen sendes. Alle butikker MUST kunne rette navnet på et stylenr, der ikke kommer fra varesortimentet. Rettelsen MUST gælde alle steder, stylenummeret bruges, og systemet MUST gemme, hvilken butik der rettede og hvornår. Kategorien MUST NOT være bundet til stylenummeret.
 
 **Forespørgsel og svar**
 
@@ -509,7 +524,7 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 
 **Ledelse og nøgletal**
 
-- **FR-026**: Ledelsen MUST kunne se nøgletal for hele kæden: antal forespørgsler, antal forsendelser, alle 7 butikker sorteret efter antal sendte varer, alle 7 butikker sorteret efter antal modtagne varer, de 5 mest efterspurgte varer (pr. varenummer og kategori, med varenavnet fra varekataloget, FR-011b), fordeling på status samt gennemsnitlig tid fra oprettelse til ja-svar.
+- **FR-026**: Ledelsen MUST kunne se nøgletal for hele kæden: antal forespørgsler, antal forsendelser, alle 7 butikker sorteret efter antal sendte varer, alle 7 butikker sorteret efter antal modtagne varer, de 5 mest efterspurgte varer (pr. stylenr og kategori, med varenavnet fra varekataloget, FR-011b), fordeling på status samt gennemsnitlig tid fra oprettelse til ja-svar.
 - **FR-027**: Ledelsen MUST kunne vælge en enkelt butik og se de samme nøgletal for den butik: forespørgsler, varer og tider for de kundesedler, butikken har oprettet, og forsendelser, butikken har sendt. Rangeringen af alle 7 butikker vises stadig, med den valgte butik fremhævet.
 - **FR-028**: Ledelsen MUST kunne afgrænse nøgletallene til en tidsperiode. Perioden gælder kundesedlens oprettelsesdato, og både fra- og til-datoen tæller med.
 
@@ -556,8 +571,8 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - **Butik**: En af de syv butikker. Kan vælges som rolle ved login. Kan være oprettende (modtager) eller afsender.
 - **Session**: Den aktuelle bruger efter login: rolle (butik eller Ledelse) og det indtastede navn. Gemmes ikke som en fast bruger.
 - **Kundeseddel**: Oprettet af en butik med kundens navn og telefonnummer, medarbejderens initialer og tidspunkt. Indeholder én eller flere varelinjer.
-- **Vare**: Et varenummer og dets ene varenavn (varekatalog, FR-011b). Huskes første gang nummeret bruges og kan rettes af alle butikker. Har hvilken butik der oprettede og senest rettede navnet.
-- **Varelinje**: En ønsket vare på en kundeseddel: kategori, varenummer (navnet hentes fra Vare), antal og valgfri bemærkning. Løbesko og løbetøj har desuden størrelse (US-skostørrelse eller XS-XL), køn og valgfri farve. Tilbehør har i stedet en note. Har sin egen status (åben, afventer modtagelse, modtaget, ikke tilgængelig, udløbet) og eventuel afsender-butik.
+- **Vare**: Et stylenr og dets ene varenavn (varekatalog, FR-011b). Kommer fra Løberens varesortiment (navnet er låst) eller huskes første gang, en butik bruger nummeret (navnet kan rettes af alle butikker). Har hvilken butik der oprettede og senest rettede navnet.
+- **Varelinje**: En ønsket vare på en kundeseddel: kategori, stylenr (navnet hentes fra Vare), antal og valgfri bemærkning. Løbesko og løbetøj har desuden størrelse (US-skostørrelse eller XS-XL), køn og valgfri farve. Tilbehør har i stedet en note. Har sin egen status (åben, afventer modtagelse, modtaget, ikke tilgængelig, udløbet) og eventuel afsender-butik.
 - **Forespørgsel**: Kundesedlens rundsending til de andre butikker. Har oprettelsestidspunkt, udløbsfrist (5 dage) og samlet status (åben eller afsluttet), afledt af varelinjernes status.
 - **Svar**: En butiks ja/nej på en bestemt varelinje med valgfri kommentar og tidspunkt.
 - **Notifikation**: Besked til en butik om en ny forespørgsel eller en statusændring. Kan være læst eller ulæst.
@@ -573,7 +588,7 @@ det, at navn og telefonnummer er anonymiseret, mens varer og statusser er bevare
 - **SC-004**: Når én butik har svaret ja til en vare, er varen forsvundet hos alle andre butikker inden for 1 minut.
 - **SC-005**: 100 % af varer uden ja-svar efter 5 dage markeres som udløbet, og kunden får besked efter SMS-reglerne.
 - **SC-009**: 100 % af kunder modtager de korrekte SMS'er efter udfaldet: én afhentnings-SMS (alle varer modtaget), afhentnings-SMS efterfulgt af SMS om ikke-tilgængelige varer (delvist), eller én afslags-SMS (ingen varer).
-- **SC-006**: 100 % af kundesedler, der mangler varenummer eller initialer, bliver afvist.
+- **SC-006**: 100 % af kundesedler, der mangler stylenr eller initialer, bliver afvist.
 - **SC-007**: En leder kan finde nøgletal for hele kæden og for en enkelt butik nøgletal på under 30 sekunder efter login.
 - **SC-010**: 100 % af afsluttede kundesedler, der er ældre end 30 dage, har anonymiseret kundenavn og telefonnummer.
 - **SC-008**: Nøgletallene stemmer 100 % overens med de registrerede forespørgsler for den valgte periode.

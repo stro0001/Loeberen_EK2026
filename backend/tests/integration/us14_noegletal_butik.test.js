@@ -19,7 +19,7 @@ describe('US14: Nøgletal for en enkelt butik', () => {
     expect(n.butik).toMatchObject({ kode: 'VE', navn: 'Vejle' });
     expect(n.antalForespoergsler).toBe(1); // kundeseddel 3
     expect(n.antalForsendelser).toBe(1); // Vejle sendte vare 2
-    expect(n.mestEfterspurgte.map((v) => v.varenummer)).toEqual(['P41', 'T1']);
+    expect(n.mestEfterspurgte.map((v) => v.stylenr)).toEqual(['P41', 'T1']);
     expect(n.statusFordeling).toMatchObject({ modtaget: 1, udloebet: 1, aaben: 0 });
     expect(n.gnsTimerTilJa).toBe(2);
     expect(n.senderMest).toHaveLength(7); // alle butikker, så Vejle kan sammenlignes

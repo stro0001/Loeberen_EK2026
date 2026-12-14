@@ -24,7 +24,7 @@ function varelinjeTilVisning(v, butikker, svar = []) {
   const visning = {
     id: v.id,
     kategori: v.kategori,
-    varenummer: v.varenummer,
+    stylenr: v.stylenr,
     varenavn: v.varenavn,
     antal: v.antal,
     status: v.status,

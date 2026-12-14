@@ -14,6 +14,8 @@ services:
     volumes:
       - db-data:/var/lib/mysql
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      # Løberens varesortiment (1584 stylenr) indlæses efter skemaet. Ikke i db-test, der starter tom.
+      - ./db/seeds/varesortiment.sql:/docker-entrypoint-initdb.d/02-varesortiment.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s

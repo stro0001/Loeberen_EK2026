@@ -4,19 +4,28 @@ const vareService = require('../business/vareService');
 
 const router = express.Router();
 
-// Slå et varenummer op, når det skrives på kundesedlen
-router.get('/varer/:varenummer', async (req, res, next) => {
+// Forslag, mens varenavnet skrives på kundesedlen (op til 20 varer med navn og stylenr)
+router.get('/varer', async (req, res, next) => {
   try {
-    res.json(await vareService.hent(req.params.varenummer));
+    res.json(await vareService.soeg(req.query.soeg));
   } catch (fejl) {
     next(fejl);
   }
 });
 
-// Ret et forkert varenavn. Gælder alle steder, varenummeret bruges.
-router.patch('/varer/:varenummer', async (req, res, next) => {
+// Slå et stylenr op, når det skrives på kundesedlen
+router.get('/varer/:stylenr', async (req, res, next) => {
   try {
-    res.json(await vareService.retNavn(req.session.bruger, req.params.varenummer, req.body, new Date()));
+    res.json(await vareService.hent(req.params.stylenr));
+  } catch (fejl) {
+    next(fejl);
+  }
+});
+
+// Ret et forkert varenavn. Gælder alle steder, stylenummeret bruges. Varer fra varesortimentet er låst.
+router.patch('/varer/:stylenr', async (req, res, next) => {
+  try {
+    res.json(await vareService.retNavn(req.session.bruger, req.params.stylenr, req.body, new Date()));
   } catch (fejl) {
     next(fejl);
   }

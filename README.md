@@ -28,13 +28,22 @@ docker compose up --build
 Login: vælg en butik (eller Ledelse), og skriv rollens adgangskode. Hver butik og ledelsen har sin egen
 adgangskode, som kun gemmes som scrypt-hash i `.env` (FR-001).
 
-Databasen starter tom bortset fra de 7 butikker. Nulstil alt med `docker compose down -v`.
+Databasen starter med de 7 butikker og Løberens varesortiment (1584 stylenr med varenavn, FR-011b).
+Nulstil alt med `docker compose down -v`.
 
 Er jeres database oprettet før 2026-12-08, mangler varekataloget (fejlen `Table 'loeberen.vare' doesn't
 exist`). Migrér den én gang, eller nulstil med `docker compose down -v`:
 
 ```bash
 docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < db/migrations/2026-12-08_varekatalog.sql
+```
+
+Er jeres database oprettet før 2026-12-14, hedder kolonnen stadig `varenummer`, og varesortimentet mangler.
+Kør migreringen og varesortimentet én gang. **Det sletter alle kundesedler og varer** (butikkerne bliver):
+
+```bash
+cat db/migrations/2026-12-14_stylenr_varesortiment.sql db/seeds/varesortiment.sql | \
+  docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
 ```
 
 ## Test

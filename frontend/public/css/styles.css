@@ -510,10 +510,24 @@ textarea { resize: vertical; min-height: 90px; }
 .felt { margin-bottom: 16px; }
 .felt:last-child { margin-bottom: 0; }
 .hjaelp { font-size: 12px; color: var(--tekst-3); margin-top: 6px; }
-.varenavn-felt { display: flex; gap: 6px; align-items: center; }
+.varenavn-felt { display: flex; gap: 6px; align-items: center; position: relative; }
 .varenavn-felt input { flex: 1; min-width: 0; }
 .varenavn-felt .knap { flex: none; }
-.varenavn-felt input[readonly] { background: var(--flade); color: var(--sort); font-weight: 600; cursor: default; }
+/* Navnet hører til et kendt stylenr. Det kan stadig redigeres, men så ryddes stylenummeret (FR-011b) */
+.varenavn-felt input.kendt { background: var(--flade); color: var(--sort); font-weight: 600; }
+/* Forslag fra varekataloget, mens varenavnet skrives (FR-011b) */
+.vareforslag {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
+  margin: 0; padding: 4px; list-style: none; max-height: 280px; overflow-y: auto;
+  background: var(--hvid); border: 1px solid var(--linje); border-radius: var(--radius-lille);
+  box-shadow: 0 10px 30px rgba(17, 17, 17, .12);
+}
+.vareforslag li {
+  display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px;
+  border-radius: 8px; cursor: pointer; font-size: 14px;
+}
+.vareforslag li small { color: var(--tekst-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vareforslag li:hover, .vareforslag li[aria-selected="true"] { background: var(--flade); }
 .raekke { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 16px; }
 .raekke--2-1 { grid-template-columns: 2fr 2fr 1fr; }
 
@@ -887,6 +901,8 @@ tr.valgt td { background: var(--roed-lys); font-weight: 700; }
   main { padding: 28px 16px 64px; }
   .soeg { margin-left: 0; flex-basis: 100%; }
   .raekke--2-1 { grid-template-columns: 1fr 1fr; }
+  /* Varenavn får hele bredden, så forslagslisten ikke bliver klemt. Stylenr og antal står under */
+  .raekke--2-1 .felt[data-navn="varenavn"] { grid-column: 1 / -1; }
   .filterlinje { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
@@ -898,4 +914,7 @@ tr.valgt td { background: var(--roed-lys); font-weight: 700; }
   .sag-hoved { flex-direction: column; gap: 12px; }
   .handlingsbar { flex-direction: column; align-items: stretch; }
   .handlingsbar .knap { margin-left: 0; }
+  /* Forslag: stylenr under navnet, så lange navne kan stå på hele linjen */
+  .vareforslag { max-height: 50vh; }
+  .vareforslag li { flex-direction: column; gap: 2px; padding: 10px; }
 }

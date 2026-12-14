@@ -1,33 +1,55 @@
-// DATALAG / persistence: varekataloget. Ét varenummer har ét varenavn (FR-011b).
-// Kategorien hører ikke til varenummeret og ligger fortsat på varelinjen.
+// DATALAG / persistence: varekataloget. Ét stylenr har ét varenavn (FR-011b).
+// Kategorien hører ikke til stylenummeret og ligger fortsat på varelinjen.
 const { query } = require('./db');
 const { tilCamel } = require('./mapning');
 
-const KOLONNER = 'varenummer, varenavn, oprettet_af_butik_id, oprettet, rettet_af_butik_id, rettet';
+const KOLONNER = 'stylenr, varenavn, fra_sortiment, oprettet_af_butik_id, oprettet, rettet_af_butik_id, rettet';
+const MAKS_FORSLAG = 20;
 
-async function hent(varenummer, conn = null) {
-  const raekker = await query(`SELECT ${KOLONNER} FROM vare WHERE varenummer = ?`, [varenummer], conn);
-  return tilCamel(raekker[0]);
+// MySQL giver BOOLEAN som 0/1
+const tilVare = (raekke) => {
+  const vare = tilCamel(raekke);
+  if (vare) vare.fraSortiment = Boolean(vare.fraSortiment);
+  return vare;
+};
+
+async function hent(stylenr, conn = null) {
+  const raekker = await query(`SELECT ${KOLONNER} FROM vare WHERE stylenr = ?`, [stylenr], conn);
+  return tilVare(raekker[0]);
 }
 
-// Opretter varen, hvis varenummeret er nyt. Findes det, beholdes det gemte navn.
+// Søger på varenavn eller stylenr (FR-011b). Varer, hvor navnet starter med søgningen, kommer først.
+async function soeg(tekst) {
+  const sikker = tekst.replace(/[\\%_]/g, (tegn) => `\\${tegn}`); // % og _ skal søges som almindelige tegn
+  const raekker = await query(
+    `SELECT ${KOLONNER} FROM vare
+     WHERE varenavn LIKE ? OR stylenr LIKE ?
+     ORDER BY varenavn LIKE ? DESC, varenavn, stylenr
+     LIMIT ${MAKS_FORSLAG}`,
+    [`%${sikker}%`, `%${sikker}%`, `${sikker}%`]
+  );
+  return raekker.map(tilVare);
+}
+
+// Opretter varen, hvis stylenummeret er nyt. Findes det, beholdes det gemte navn.
 // Returnerer det navn, der gælder. Skriver to butikker et nyt nummer samtidig, vinder den første.
-async function sikr(conn, { varenummer, varenavn, butikId, tid }) {
+async function sikr(conn, { stylenr, varenavn, butikId, tid }) {
   await query(
-    `INSERT INTO vare (varenummer, varenavn, oprettet_af_butik_id, oprettet) VALUES (?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE varenummer = varenummer`,
-    [varenummer, varenavn, butikId, tid],
+    `INSERT INTO vare (stylenr, varenavn, oprettet_af_butik_id, oprettet) VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE stylenr = stylenr`,
+    [stylenr, varenavn, butikId, tid],
     conn
   );
-  return (await hent(varenummer, conn)).varenavn;
+  return (await hent(stylenr, conn)).varenavn;
 }
 
-async function retNavn({ varenummer, varenavn, butikId, tid }) {
+// Varer fra varesortimentet rettes aldrig (FR-011b)
+async function retNavn({ stylenr, varenavn, butikId, tid }) {
   const resultat = await query(
-    'UPDATE vare SET varenavn = ?, rettet_af_butik_id = ?, rettet = ? WHERE varenummer = ?',
-    [varenavn, butikId, tid, varenummer]
+    'UPDATE vare SET varenavn = ?, rettet_af_butik_id = ?, rettet = ? WHERE stylenr = ? AND fra_sortiment = 0',
+    [varenavn, butikId, tid, stylenr]
   );
   return resultat.affectedRows;
 }
 
-module.exports = { hent, sikr, retNavn };
+module.exports = { hent, soeg, sikr, retNavn };

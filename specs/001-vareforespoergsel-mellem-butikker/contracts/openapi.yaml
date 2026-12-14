@@ -336,16 +336,37 @@ paths:
         '204': { description: OK }
         '404': { $ref: '#/components/responses/IkkeFundet' }
 
-  /varer/{varenummer}:
+  /varer:
+    get:
+      tags: [Varer]
+      summary: Søg i varekataloget på varenavn eller stylenr (FR-011b)
+      description: Kræver butiksrolle. Bruges, mens varenavnet skrives på kundesedlen. Giver op til 20 forslag med navn og stylenr. Under 2 tegn giver en tom liste.
+      parameters:
+        - name: soeg
+          in: query
+          required: false
+          schema: { type: string, maxLength: 150 }
+      responses:
+        default: { $ref: '#/components/responses/Fejl' }
+        '200':
+          description: Op til 20 varer
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 20
+                items: { $ref: '#/components/schemas/Vare' }
+
+  /varer/{stylenr}:
     parameters:
-      - name: varenummer
+      - name: stylenr
         in: path
         required: true
         schema: { type: string, minLength: 1, maxLength: 50 }
     get:
       tags: [Varer]
-      summary: Slå et varenummer op i varekataloget (FR-011b)
-      description: Kræver butiksrolle. Bruges, når varenummeret skrives på kundesedlen, så navnet udfyldes automatisk.
+      summary: Slå et stylenr op i varekataloget (FR-011b)
+      description: Kræver butiksrolle. Bruges, når stylenummeret skrives på kundesedlen, så navnet udfyldes automatisk.
       responses:
         default: { $ref: '#/components/responses/Fejl' }
         '200':
@@ -357,7 +378,7 @@ paths:
     patch:
       tags: [Varer]
       summary: Ret et forkert varenavn (FR-011b)
-      description: Kræver butiksrolle. Alle butikker må rette. Rettelsen gælder alle steder, varenummeret bruges, og det gemmes, hvem der rettede.
+      description: Kræver butiksrolle. Alle butikker må rette et stylenr, de selv har oprettet. Varer fra Løberens varesortiment er låst (409). Rettelsen gælder alle steder, stylenummeret bruges, og det gemmes, hvem der rettede.
       requestBody:
         required: true
         content:
@@ -376,6 +397,7 @@ paths:
               schema: { $ref: '#/components/schemas/Vare' }
         '400': { $ref: '#/components/responses/Valideringsfejl' }
         '404': { $ref: '#/components/responses/IkkeFundet' }
+        '409': { $ref: '#/components/responses/Konflikt' }
 
   /noegletal:
     get:
@@ -461,8 +483,8 @@ components:
           items:
             type: object
             properties:
-              felt: { type: string, example: 'varelinjer[0].varenummer' }
-              besked: { type: string, example: Varenummer skal udfyldes }
+              felt: { type: string, example: 'varelinjer[0].stylenr' }
+              besked: { type: string, example: Stylenr skal udfyldes }
 
     LoginRequest:
       type: object
@@ -494,11 +516,12 @@ components:
 
     Vare:
       type: object
-      description: Varekatalog (FR-011b). Ét varenummer har ét varenavn. Kategorien hører ikke til varenummeret.
-      required: [varenummer, varenavn, oprettetAf, rettetAf, rettet]
+      description: Varekatalog (FR-011b). Ét stylenr har ét varenavn. Kategorien hører ikke til stylenummeret.
+      required: [stylenr, varenavn, fraSortiment, oprettetAf, rettetAf, rettet]
       properties:
-        varenummer: { type: string, example: '1041' }
-        varenavn: { type: string, example: Pegasus 41 }
+        stylenr: { type: string, example: 1142-M10802HR }
+        varenavn: { type: string, example: New Balance Infinion 1080 v15 }
+        fraSortiment: { type: boolean, description: 'Fra Løberens varesortiment. Navnet kan ikke rettes' }
         oprettetAf: { $ref: '#/components/schemas/ValgfriButik' }
         rettetAf: { $ref: '#/components/schemas/ValgfriButik' }
         rettet: { type: string, format: date-time, nullable: true }
@@ -523,16 +546,16 @@ components:
 
     VarelinjeOpret:
       type: object
-      required: [kategori, varenummer, varenavn]
+      required: [kategori, stylenr, varenavn]
       description: Kategori-afhængige regler valideres i business-laget (US3, FR-008 til FR-010c)
       properties:
         kategori: { $ref: '#/components/schemas/Kategori' }
-        varenummer: { type: string, minLength: 1, maxLength: 50, description: Kun tal }
+        stylenr: { type: string, minLength: 1, maxLength: 50, description: 'Bogstaver, tal, - og /. Gemmes med store bogstaver (FR-011a)' }
         varenavn:
           type: string
           minLength: 1
           maxLength: 150
-          description: Er varenummeret brugt før, gælder det gemte navn fra varekataloget (FR-011b)
+          description: Er stylenummeret brugt før, gælder det gemte navn fra varekataloget (FR-011b)
         antal: { type: integer, minimum: 1, default: 1 }
         bemaerkning: { type: string, maxLength: 500 }
         stoerrelse: { type: string, description: 'Løbetøj: XS-XL. Løbesko: "US 4"-"US 15" i halve numre' }
@@ -659,11 +682,11 @@ components:
         mestEfterspurgte:
           type: array
           maxItems: 5
-          description: Top 5 pr. varenummer og kategori. Varenavnet kommer fra varekataloget (FR-011b), så det er ens overalt.
+          description: Top 5 pr. stylenr og kategori. Varenavnet kommer fra varekataloget (FR-011b), så det er ens overalt.
           items:
             type: object
             properties:
-              varenummer: { type: string, nullable: true }
+              stylenr: { type: string, nullable: true }
               varenavn: { type: string }
               kategori: { $ref: '#/components/schemas/Kategori' }
               antal: { type: integer }

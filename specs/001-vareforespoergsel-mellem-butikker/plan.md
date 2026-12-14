@@ -24,7 +24,10 @@ adgangskode pr. butik og ledelse (scrypt-hash i `.env`) og server-side sessions,
   importen af historiske data er udgået (US15, FR-030 til FR-031). Constitution er opdateret til 2.0.0.
 - Efter frontend-redesign 2026-12-08: login med én adgangskode pr. rolle i stedet for simuleret login
   (FR-001), feltregler på kundesedlen (FR-011a), køn Junior, ny standard-SMS, top 5 varer og
-  varekatalog med ét varenavn pr. varenummer (FR-011b).
+  varekatalog med ét varenavn pr. stylenr (FR-011b).
+- Efter varesortiment 2026-12-14: varenummer hedder nu stylenr overalt, og det må have bogstaver,
+  tal, - og / (FR-011a). Varekataloget har Løberens varesortiment som grundlag med låste navne, og
+  varenavnet giver forslag med stylenr (FR-011b).
 
 ## Technical Context
 
@@ -107,8 +110,11 @@ docker-compose.yml          # db, backend, frontend, sms-simulator (+ db-test un
 
 db/                         # DATALAG
 ├── schema.sql              # tabeller + seed af de 7 butikker (køres af MySQL ved første opstart)
-├── migrations/             # ændringer til en eksisterende database (2026-12-08_varekatalog.sql)
-└── seeds/test/             # forudindlæste testdata pr. user story (us02_…sql, us05_…sql, …)
+├── migrations/             # ændringer til en eksisterende database (2026-12-08_varekatalog.sql,
+│                           #   2026-12-14_stylenr_varesortiment.sql)
+└── seeds/
+    ├── varesortiment.sql   # Løberens varesortiment (1584 stylenr), indlæses efter schema.sql
+    └── test/               # forudindlæste testdata pr. user story (us02_…sql, us05_…sql, …)
 
 backend/                    # LOGIKLAG (REST API)
 ├── Dockerfile
@@ -170,7 +176,7 @@ URL'en `/api`.
 |---|---|---|---|---|
 | US1 Log på som butik | login.html | authService | `/auth/*` | – |
 | US2 Opret kundeseddel | butik.html | kundeseddelService, validering | `POST /kundesedler` | – (kun butikker fra schema.sql) |
-| US3 Kategori-felter | kategoriFelter.js, butik.html | validering, vareService (FR-011b) | `GET`/`PATCH /varer/{varenummer}` | – |
+| US3 Kategori-felter | kategoriFelter.js, butik.html | validering, vareService (FR-011b) | `GET /varer?soeg=`, `GET`/`PATCH /varer/{stylenr}` | – |
 | US4 Flere varer | butik.html | kundeseddelService | (samme) | – |
 | US5 Besvar | butik.html | svarService (første ja vinder, R5) | `POST /varelinjer/{id}/svar` | us05 |
 | US6 Afgjort | butik.html | svarService, forespoergselService | (svar) | us06 |
@@ -209,11 +215,16 @@ Opdateret efter constitution 2.2 (fundet af `/speckit-converge`):
   adgangskode, gemt som scrypt-hash i `.env` (`ADGANGSKODE_KBH` … `ADGANGSKODE_LEDELSE`). Forkert kode
   giver 401. Nye filer: `business/adgangskode.js`, `persistence/adgangskodeKilde.js` og
   `scripts/lavAdgangskoder.js`. Login har ikke længere et navnefelt.
-- **Varekatalog** (FR-011b, data-model.md `vare`): ny tabel `vare` med ét varenavn pr. varenummer. Nye
+- **Varekatalog** (FR-011b, data-model.md `vare`): ny tabel `vare` med ét varenavn pr. stylenr. Nye
   filer: `business/vareService.js`, `persistence/vareRepository.js` og `presentation/vareController.js`
-  (`GET`/`PATCH /varer/{varenummer}` bag `kraeverButik`). Eksisterende databaser migreres med
+  (`GET`/`PATCH /varer/{stylenr}` bag `kraeverButik`). Eksisterende databaser migreres med
   `db/migrations/2026-12-08_varekatalog.sql`. Testen er `tests/integration/fr011b_varekatalog.test.js`.
-- **Feltregler og tekster** (FR-011a, FR-010b, FR-024): validering af navn, telefon, varenummer og
+- **Varesortiment og stylenr** (FR-011a, FR-011b, 2026-12-14): `varenummer` er omdøbt til `stylenr` i
+  database, API, kode og tests. `vare` har fået `fra_sortiment`, og `db/seeds/varesortiment.sql`
+  indlæses i `db` (ikke `db-test`) via `docker-entrypoint-initdb.d`. Nyt endpoint `GET /varer?soeg=`
+  giver forslag, mens varenavnet skrives. `PATCH /varer/{stylenr}` giver 409 for låste navne.
+  Eksisterende databaser migreres med `db/migrations/2026-12-14_stylenr_varesortiment.sql`.
+- **Feltregler og tekster** (FR-011a, FR-010b, FR-024): validering af navn, telefon, stylenr og
   initialer, køn Junior og den nye standard-SMS.
 - **Nøgletal** (FR-026): top 5 varer i stedet for top 10 og statusfordeling som cirkeldiagram
   (`frontend/public/js/grafer.js`).
